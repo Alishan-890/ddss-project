@@ -37,6 +37,10 @@ def _allowed_origins() -> list[str]:
     local_origins = {
         "http://localhost:8501",
         "http://127.0.0.1:8501",
+        "http://localhost:5500",
+        "http://127.0.0.1:5500",
+        "https://ddss-project.vercel.app",
+        "https://ddss-project-git-main-alishan-portfolio.vercel.app",
     }
     configured = {
         origin.strip().rstrip("/")
@@ -46,7 +50,7 @@ def _allowed_origins() -> list[str]:
     return sorted(local_origins | configured)
 
 
-ALLOWED_ORIGIN_REGEX = r"^https://([a-z0-9-]+\.)*vercel\.app$"
+ALLOWED_ORIGIN_REGEX = r"^https://[a-z0-9-]+(?:-[a-z0-9-]+)*\.vercel\.app$"
 
 
 @asynccontextmanager
@@ -246,6 +250,17 @@ async def submit_student_form(
     Enforces form open state, duplicate submission checks, and image constraints.
     """
     # 1. Fetch form
+    allowed_departments = {
+        "Data Science",
+        "Computer Science",
+        "Software Engineering",
+        "Artificial Intelligence",
+        "Cyber Security",
+        "Telecommunication",
+    }
+    if department.strip() not in allowed_departments:
+        raise HTTPException(status_code=400, detail="Invalid department.")
+
     forms = storage.get_forms()
     target_form = None
     for f in forms:
@@ -315,13 +330,25 @@ async def submit_student_form(
 
     # 8. Save ID Card Image to uploads/<form_id>/<clean_roll>_idcard.<ext>
     form_upload_dir = os.path.join(storage.UPLOADS_DIR, form_id)
-    os.makedirs(form_upload_dir, exist_ok=True)
+    try:
+        os.makedirs(form_upload_dir, exist_ok=True)
+    except OSError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Registration storage is unavailable. Configure persistent production storage before accepting submissions."
+        ) from exc
     ext = "png" if img_format == "PNG" else "jpg"
     filename = f"{clean_roll}_idcard.{ext}"
     dest_path = os.path.join(form_upload_dir, filename)
 
-    with open(dest_path, "wb") as f_out:
-        f_out.write(file_bytes)
+    try:
+        with open(dest_path, "wb") as f_out:
+            f_out.write(file_bytes)
+    except OSError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Registration storage is unavailable. Configure persistent production storage before accepting submissions."
+        ) from exc
 
     # 9. Create Submission Record
     form_type = target_form.get("form_type", "Attendee")
@@ -343,9 +370,25 @@ async def submit_student_form(
         "reviewed_by": "Unassigned"
     }
 
-    ok, msg = storage.add_submission(submission_dict, form_type)
+    try:
+        ok, msg = storage.add_submission(submission_dict, form_type)
+    except Exception as exc:
+        try:
+            if os.path.isfile(dest_path):
+                os.remove(dest_path)
+        except OSError:
+            pass
+        raise HTTPException(
+            status_code=500,
+            detail="Registration could not be saved because the storage layer failed."
+        ) from exc
     if not ok:
-        raise HTTPException(status_code=500, detail=msg)
+        try:
+            if os.path.isfile(dest_path):
+                os.remove(dest_path)
+        except OSError:
+            pass
+        raise HTTPException(status_code=503, detail=msg)
 
     return {
         "success": True,

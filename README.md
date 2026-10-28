@@ -69,6 +69,10 @@ The production frontend is a static HTML/CSS/JavaScript app in [`web/`](web/). D
 
 The frontend calls `https://ddss-project-etdk.vercel.app`. The backend accepts Vercel frontend origins through its `ALLOWED_ORIGINS` environment configuration and Vercel-origin CORS pattern.
 
+### Production Registration Storage Limitation
+
+The current backend stores registrations in `records.xlsx`, `activity_log.txt`, and `uploads/`. This Excel/filesystem storage is suitable for local development, but Vercel serverless deployments do not provide durable writable repository storage. If a production submission reaches the write stage without configured persistent storage, the API returns a structured `503` storage error instead of presenting it as a browser/network failure. Configure a persistent database/object-storage adapter before accepting production registrations; no cloud storage credentials are hardcoded in this repository.
+
 ### Option A: One-Click Launcher (Starts Backend + Frontend Together)
 Run the automated runner script:
 ```bash

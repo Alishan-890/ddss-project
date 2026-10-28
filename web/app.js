@@ -26,20 +26,61 @@ function headers(json = false) {
   if (state.token) result["X-Auth-Token"] = state.token;
   return result;
 }
+class ApiError extends Error {
+  constructor(message, status = 0, kind = "http") {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.kind = kind;
+  }
+}
 async function api(path, options = {}) {
-  const request = { ...options, headers: { ...headers(!(options.body instanceof FormData) && options.body !== undefined), ...(options.headers || {}) } };
+  const isMultipart = typeof FormData !== "undefined" && options.body instanceof FormData;
+  const request = { ...options, headers: { ...headers(options.body !== undefined && !isMultipart), ...(options.headers || {}) } };
   let response;
   try { response = await fetch(`${API_BASE_URL}${path}`, request); }
-  catch (error) { throw new Error("Cannot connect to the DDSS backend. Please try again."); }
+  catch (error) {
+    throw new ApiError(
+      "Cannot connect to the DDSS backend. Check your connection or the browser's CORS error.",
+      0,
+      "network"
+    );
+  }
   if (!response.ok) {
     let detail = response.statusText;
-    try { detail = (await response.json()).detail || detail; } catch (_) { /* non-JSON error */ }
+    let payload = null;
+    try { payload = await response.json(); } catch (_) { /* non-JSON error */ }
+    if (Array.isArray(payload?.detail)) {
+      detail = payload.detail.map((item) => item.msg || item.message || "Invalid field").join("; ");
+    } else {
+      detail = payload?.detail || payload?.message || detail;
+    }
     if (response.status === 401) { clearSession(); render(); }
-    throw new Error(detail);
+    throw new ApiError(detail, response.status, "http");
   }
   return response;
 }
-async function json(path, options) { return (await api(path, options)).json(); }
+async function json(path, options) {
+  const response = await api(path, options);
+  try { return await response.json(); }
+  catch (_) { throw new ApiError("The backend returned a non-JSON response.", response.status, "response"); }
+}
+function apiErrorMessage(error) {
+  if (!(error instanceof ApiError)) return error.message || "Unexpected error.";
+  if (error.kind === "network") return error.message;
+  const labels = {
+    400: "Validation failed",
+    401: "Authentication required",
+    403: "You are not authorized for this action",
+    404: "The requested form or endpoint was not found",
+    409: "Duplicate registration",
+    413: "The uploaded file is too large",
+    422: "The submitted form is incomplete or malformed",
+    500: "The backend encountered a server error",
+    503: "Registration storage is temporarily unavailable"
+  };
+  return `${labels[error.status] || `Request failed (${error.status})`}: ${error.message}`;
+}
 function formData(values) { const data = new FormData(); Object.entries(values).forEach(([key, value]) => data.append(key, value)); return data; }
 function table(rows, columns) {
   if (!rows || !rows.length) return '<div class="notice">No records found.</div>';
@@ -93,7 +134,7 @@ function renderPublicForm(form) {
     data.set("form_id", form.form_id); data.set("candidate_name", name); data.set("roll_no", data.get("roll_no").trim().toUpperCase()); data.set("phone_no", data.get("phone_no").trim());
     const button = event.target.querySelector("button"); button.disabled = true; button.textContent = "Submitting…";
     try { const result = await json("/api/public/submit", { method: "POST", body: data }); document.getElementById("student-form").innerHTML = `<div class="notice success"><h3>✅ Registration Confirmed</h3><p><strong>Reference Number:</strong> ${esc(result.reference_number)}</p><p><strong>Event:</strong> ${esc(result.event_title)} · <strong>Candidate:</strong> ${esc(result.candidate_name)}</p><p>Please save this reference number. Your submission entered the FIFO cabinet review queue.</p></div>`; notify("Application submitted successfully."); }
-    catch (error) { button.disabled = false; button.textContent = "🚀 Submit Application"; notify(`Submission rejected: ${error.message}`, "error"); }
+    catch (error) { button.disabled = false; button.textContent = "🚀 Submit Application"; notify(`Submission rejected: ${apiErrorMessage(error)}`, "error"); }
   });
 }
 async function renderDashboard() {

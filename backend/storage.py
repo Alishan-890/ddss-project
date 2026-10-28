@@ -671,7 +671,12 @@ def add_submission(submission: Dict[str, Any], form_type: str) -> Tuple[bool, st
         "status": submission.get("status", "Pending"),
         "reviewed_by": submission.get("reviewed_by", "Unassigned")
     })
-    _write_sheet_dicts("Registrations", regs)
+    regs_ok, regs_msg = _write_sheet_dicts("Registrations", regs)
+    if not regs_ok:
+        # Keep the in-memory and workbook submission sheets consistent.
+        ll_target.delete_by_id(submission.get("submission_id", ""), id_key="submission_id")
+        _write_sheet_dicts(target_sheet, ll_target.traverse())
+        return False, regs_msg
 
     # Enqueue to FIFO queue
     submissions_queue.enqueue(submission)
