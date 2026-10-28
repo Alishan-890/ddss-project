@@ -46,6 +46,9 @@ def _allowed_origins() -> list[str]:
     return sorted(local_origins | configured)
 
 
+ALLOWED_ORIGIN_REGEX = r"^https://([a-z0-9-]+\.)*vercel\.app$"
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Initializes storage, loads workbook, populates DSA structures."""
@@ -62,6 +65,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_allowed_origins(),
+    allow_origin_regex=ALLOWED_ORIGIN_REGEX,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

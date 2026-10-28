@@ -56,6 +56,19 @@ pip install -r requirements.txt
 
 ## 🚀 How to Run the Application
 
+### Deploy the Vercel Frontend
+
+The production frontend is a static HTML/CSS/JavaScript app in [`web/`](web/). Deploy it as a separate Vercel project while keeping the FastAPI project and [`api/index.py`](api/index.py) unchanged:
+
+1. In Vercel, import the same GitHub repository: `Alishan-890/ddss-project`.
+2. Set **Root Directory** to `web`.
+3. Set **Framework Preset** to **Other**.
+4. Leave **Build Command** blank.
+5. Set **Output Directory** to `.`.
+6. Deploy.
+
+The frontend calls `https://ddss-project-etdk.vercel.app`. The backend accepts Vercel frontend origins through its `ALLOWED_ORIGINS` environment configuration and Vercel-origin CORS pattern.
+
 ### Option A: One-Click Launcher (Starts Backend + Frontend Together)
 Run the automated runner script:
 ```bash
