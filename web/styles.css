@@ -93,7 +93,7 @@ th { color: var(--blue-dark); background: #f8fafc; }
 .loading { color: var(--muted); padding: 18px 0; }
 .site-footer { width: 100%; max-width: 1440px; min-width: 0; margin: 0 auto; padding: 10px 20px 25px; color: var(--muted); text-align: center; font-size: .8rem; }
 @media (max-width: 800px) {
-  .site-header { margin: 10px; padding: 14px; gap: 10px; }
+  .site-header { width: calc(100% - 20px); margin: 10px; padding: 14px; gap: 10px; }
   .header-logo { width: 52px; height: 52px; }
   .brand-copy p { display: none; }
   .page-shell { display: block; padding: 0 10px 20px; }
