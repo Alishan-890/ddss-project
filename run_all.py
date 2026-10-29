@@ -75,10 +75,6 @@ def main():
         print("  ⚙️  FastAPI Backend REST API:  http://127.0.0.1:8000")
         print("  📖 Interactive Swagger Docs:  http://127.0.0.1:8000/docs")
         print("=" * 75)
-        print("  Default Credentials:")
-        print("    Admin:   username 'admin'     | password 'AdminPassword@123'")
-        print("    Cabinet: username 'president' | password 'President@123'")
-        print("    Cabinet: username 'eventmgr'  | password 'EventMgr@123'")
         print("=" * 75)
         print("  Press Ctrl+C in this console to shut down both services.\n")
 

@@ -119,25 +119,6 @@ Once started, open your browser:
 
 ---
 
-## 🔑 Default Credentials (Pre-Created Accounts)
-
-Passwords are stored securely hashed using **PBKDF2 HMAC SHA-256** with 100,000 iterations and unique cryptographic salts (never in plain text).
-
-| Role | Username | Default Password | Full Name | Portfolio / Title |
-| :--- | :--- | :--- | :--- | :--- |
-| **Admin** | `admin` | `AdminPassword@123` | System Administrator | Lead Administrator |
-| **Cabinet** | `president` | `President@123` | Syed Muhammad Ali | President |
-| **Cabinet** | `vp` | `VicePres@123` | Fatima Noor | Vice President |
-| **Cabinet** | `gensec` | `GenSec@123` | Hamza Tariq | General Secretary |
-| **Cabinet** | `treasurer` | `Treasurer@123` | Ayesha Siddiqua | Treasurer |
-| **Cabinet** | `eventmgr` | `EventMgr@123` | Bilal Ahmed Khan | Event Manager |
-| **Cabinet** | `mediahead` | `MediaHead@123` | Zainab Raza | Media Head |
-| **Cabinet** | `techhead` | `TechHead@123` | Usman Farooq | Technical Head |
-| **Cabinet** | `mktghead` | `MktgHead@123` | Hafsa Rehman | Marketing Head |
-| **Cabinet** | `dischead` | `DiscHead@123` | Mustafa Qureshi | Discipline Head |
-
----
-
 ## 🎓 Test Data & Allowed Roll Numbers
 
 Only enrolled students from the **Department of Data Science** matching regex `^\d{2}F-DS-\d{2,3}$` and listed in `allowed_roll_numbers.csv` may submit registration forms.
