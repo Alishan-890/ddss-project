@@ -203,7 +203,10 @@ def init_storage(read_only: Optional[bool] = None) -> None:
 
 
 def _load_blob_file(pathname: str, destination: Path) -> None:
-    contents = blob_storage.read(pathname)
+    try:
+        contents = blob_storage.read(pathname)
+    except blob_storage.BlobStorageError:
+        contents = None
     if contents is not None:
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_bytes(contents)
@@ -217,8 +220,7 @@ def _load_blob_file(pathname: str, destination: Path) -> None:
 def _ensure_blob_seeded() -> None:
     if not _BLOB_RUNTIME:
         raise OSError(
-            "Persistent file storage is unavailable. Configure BLOB_READ_WRITE_TOKEN "
-            "on the backend Vercel project."
+            "Persistent file storage is unavailable on the backend."
         )
     if blob_storage.read("records.xlsx") is None:
         blob_storage.write("records.xlsx", Path(PROJECT_ROOT / "records.xlsx").read_bytes(),

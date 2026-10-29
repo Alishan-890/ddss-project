@@ -90,6 +90,18 @@ def health_check():
     return {"status": "healthy"}
 
 
+@app.get("/api/admin/storage-health")
+def storage_health(user: dict = Depends(auth.require_role(["admin"]))):
+    """Verifies private Blob access without touching application records."""
+    try:
+        return storage.blob_storage.health_check()
+    except storage.blob_storage.BlobStorageError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Persistent file storage health check failed.",
+        ) from exc
+
+
 # ============================================================================
 # Helper Functions
 # ============================================================================
@@ -324,6 +336,8 @@ async def submit_student_form(
                 status_code=400,
                 detail=f"Invalid file type '{img_format}'. Only JPG, JPEG, and PNG images are accepted."
             )
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(
             status_code=400,
@@ -344,7 +358,7 @@ async def submit_student_form(
     except OSError as exc:
         raise HTTPException(
             status_code=503,
-            detail="Registration storage is unavailable. Configure file storage before accepting submissions.",
+            detail="Submission could not be saved because persistent file storage is temporarily unavailable. Please try again later.",
         ) from exc
     except Exception as exc:
         raise HTTPException(
@@ -388,7 +402,15 @@ async def submit_student_form(
             storage.delete_upload(upload_reference)
         except OSError:
             pass
-        raise HTTPException(status_code=503, detail=msg)
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "Submission could not be saved because persistent file storage is temporarily unavailable. "
+                "Please try again later."
+                if "storage" in msg.lower() or "save" in msg.lower()
+                else msg
+            ),
+        )
 
     return {
         "success": True,

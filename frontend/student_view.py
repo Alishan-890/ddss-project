@@ -87,7 +87,7 @@ def render_student_portal():
             name = st.text_input("Candidate Full Name *", placeholder="e.g. Muhammad Ahmed")
             roll_no = st.text_input("Roll Number *", placeholder="e.g. 25F-DS-052").strip().upper()
         with c2:
-            phone_no = st.text_input("Phone Number (Pakistani) *", placeholder="e.g. 03001234567 or +923001234567")
+            phone_no = st.text_input("Pakistani Phone Number *", placeholder="e.g. 03001234567 or +923001234567")
             dept_options = [
                 "Data Science",
                 "Computer Science",

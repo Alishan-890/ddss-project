@@ -77,8 +77,9 @@ function apiErrorMessage(error) {
     413: "The uploaded file is too large",
     422: "The submitted form is incomplete or malformed",
     500: "The backend encountered a server error",
-    503: "Registration storage is temporarily unavailable"
+    503: "Submission could not be saved because persistent file storage is temporarily unavailable. Please try again later."
   };
+  if (error.status === 503) return labels[503];
   return `${labels[error.status] || `Request failed (${error.status})`}: ${error.message}`;
 }
 function formData(values) { const data = new FormData(); Object.entries(values).forEach(([key, value]) => data.append(key, value)); return data; }
@@ -139,7 +140,7 @@ function renderPublicForm(form) {
     data.set("form_id", form.form_id); data.set("candidate_name", name); data.set("roll_no", data.get("roll_no").trim().toUpperCase()); data.set("phone_no", data.get("phone_no").trim());
     const button = event.target.querySelector("button"); button.disabled = true; button.textContent = "Submitting…";
     try { const result = await json("/api/public/submit", { method: "POST", body: data }); document.getElementById("student-form").innerHTML = `<div class="notice success"><h3>✅ Registration Confirmed</h3><p><strong>Reference Number:</strong> ${esc(result.reference_number)}</p><p><strong>Event:</strong> ${esc(result.event_title)} · <strong>Candidate:</strong> ${esc(result.candidate_name)}</p><p>Please save this reference number. Your submission entered the FIFO cabinet review queue.</p></div>`; notify("Application submitted successfully."); }
-    catch (error) { button.disabled = false; button.textContent = "🚀 Submit Application"; notify(`Submission rejected: ${apiErrorMessage(error)}`, "error"); }
+    catch (error) { button.disabled = false; button.textContent = "🚀 Submit Application"; notify(apiErrorMessage(error), "error"); }
   });
 }
 async function renderDashboard() {

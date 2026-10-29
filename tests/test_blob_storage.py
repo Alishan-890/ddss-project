@@ -47,6 +47,32 @@ def test_blob_adapter_requires_configuration(monkeypatch):
         blob_storage.write("records.xlsx", b"workbook")
 
 
+def test_store_id_is_sufficient_for_oidc_configuration(monkeypatch):
+    monkeypatch.delenv("BLOB_READ_WRITE_TOKEN", raising=False)
+    monkeypatch.delenv("VERCEL_BLOB_READ_WRITE_TOKEN", raising=False)
+    monkeypatch.setenv("BLOB_STORE_ID", "store_example")
+    monkeypatch.delenv("VERCEL_OIDC_TOKEN", raising=False)
+
+    assert blob_storage.configured()
+
+
+def test_health_check_deletes_diagnostic_object(monkeypatch):
+    client = _FakeBlobClient()
+    monkeypatch.setattr(blob_storage, "configured", lambda: True)
+    monkeypatch.setattr(blob_storage, "_client", lambda: client)
+
+    result = blob_storage.health_check()
+
+    assert result == {
+        "blob_configured": True,
+        "store_connection_detected": True,
+        "read_available": True,
+        "write_available": True,
+        "delete_available": True,
+    }
+    assert client.objects == {}
+
+
 def test_name_validation_normalizes_and_accepts_common_names():
     assert auth.validate_candidate_name("  Anne-Marie   O'Neil  ") == (True, "")
     assert auth.validate_candidate_name("---") == (

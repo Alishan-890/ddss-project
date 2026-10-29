@@ -1,6 +1,7 @@
 """Small server-side adapter for Vercel Blob private storage."""
 
 import os
+import uuid
 from typing import Optional
 
 
@@ -12,18 +13,14 @@ def configured() -> bool:
     return bool(
         os.getenv("BLOB_READ_WRITE_TOKEN")
         or os.getenv("VERCEL_BLOB_READ_WRITE_TOKEN")
-        or (
-            os.getenv("BLOB_STORE_ID")
-            and os.getenv("VERCEL_OIDC_TOKEN")
-        )
+        or os.getenv("BLOB_STORE_ID")
     )
 
 
 def _client():
     if not configured():
         raise BlobStorageError(
-            "Persistent file storage is not configured. Set BLOB_READ_WRITE_TOKEN "
-            "on the backend Vercel project."
+            "Persistent file storage is not configured on the backend."
         )
     try:
         from vercel import blob
@@ -69,3 +66,40 @@ def delete(pathname: str) -> None:
     except Exception as exc:
         if exc.__class__.__name__ != "BlobNotFoundError":
             raise BlobStorageError("Persistent file storage delete failed.") from exc
+
+
+def health_check() -> dict[str, bool]:
+    """Runs a harmless private Blob round-trip and removes its object."""
+    if not configured():
+        return {
+            "blob_configured": False,
+            "store_connection_detected": False,
+            "read_available": False,
+            "write_available": False,
+            "delete_available": False,
+        }
+
+    pathname = f"diagnostics/storage-health-{uuid.uuid4().hex}.txt"
+    payload = b"DDSS storage health check"
+    write_available = False
+    read_available = False
+    delete_available = False
+    try:
+        write(pathname, payload, "text/plain")
+        write_available = True
+        read_available = read(pathname) == payload
+        delete(pathname)
+        delete_available = read(pathname) is None
+    finally:
+        if not delete_available:
+            try:
+                delete(pathname)
+            except BlobStorageError:
+                pass
+    return {
+        "blob_configured": True,
+        "store_connection_detected": True,
+        "read_available": read_available,
+        "write_available": write_available,
+        "delete_available": delete_available,
+    }

@@ -201,4 +201,7 @@ def test_storage_failure_returns_structured_503(isolated_submission, monkeypatch
     )
 
     assert response.status_code == 503
-    assert response.json()["detail"] == "Registration storage is unavailable."
+    assert response.json()["detail"] == (
+        "Submission could not be saved because persistent file storage is temporarily unavailable. "
+        "Please try again later."
+    )

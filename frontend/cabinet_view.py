@@ -95,7 +95,7 @@ def render_cabinet_dashboard():
                             st.write(f"**Submitted At:** {next_item.get('submitted_at')}")
 
                         with kc2:
-                            st.write("**Student ID Card Picture:**")
+                            st.write("**Student ID Card Image:**")
                             pic_file = next_item.get("id_card_file", "")
                             if pic_file:
                                 img_url = f"{BACKEND_URL}/api/uploads/{pic_file}"

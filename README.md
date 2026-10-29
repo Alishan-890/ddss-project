@@ -170,7 +170,7 @@ Only enrolled students from the **Department of Data Science** matching regex `^
   - Name: Letters and spaces only, 3 to 60 characters.
   - Roll Number: Format validation, whitelist check, and **duplicate submission prevention**.
   - Pakistani Mobile Number: Format like `03XXXXXXXXX` or `+923XXXXXXXXX`.
-  - ID Card Picture: Mandatory, maximum size 500 KB (512,000 bytes), verified as real image via Pillow.
+  - ID Card Image: Mandatory, maximum size 500 KB (512,000 bytes), verified as a real image via Pillow.
 - **Submission Confirmation**: Generates a unique tracking reference number (e.g. `VOL-20261024-XXXX`).
 
 ### 2. Handcrafted Data Structures & Algorithms
