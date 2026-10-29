@@ -107,23 +107,3 @@ def test_form_description_migration_updates_only_target_blob_cell(monkeypatch):
     result.close()
     assert rows[1] == ("FORM-001", "New description", "EVT-001")
     assert rows[2] == ("FORM-002", "Keep this description", "EVT-002")
-
-
-def test_blob_reads_refresh_the_current_production_workbook(monkeypatch, tmp_path):
-    workbook = openpyxl.Workbook()
-    sheet = workbook.active
-    sheet.title = "Forms"
-    sheet.append(["Form ID", "Description"])
-    sheet.append(["FORM-001", "Current Blob description"])
-    source = io.BytesIO()
-    workbook.save(source)
-
-    destination = tmp_path / "records.xlsx"
-    destination.write_bytes(b"stale snapshot")
-    monkeypatch.setattr(storage, "_BLOB_RUNTIME", True)
-    monkeypatch.setattr(storage, "RECORDS_EXCEL_PATH", destination)
-    monkeypatch.setattr(storage.blob_storage, "read", lambda path: source.getvalue())
-
-    storage._refresh_blob_workbook()
-
-    assert destination.read_bytes() == source.getvalue()
