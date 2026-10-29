@@ -1,4 +1,5 @@
 import hashlib
+import io
 import importlib
 import shutil
 
@@ -72,3 +73,37 @@ def test_vercel_backend_import_and_health_do_not_save(monkeypatch, tmp_path):
     response = TestClient(module.app).get("/health")
     assert response.status_code == 200
     assert _file_hash(records_path) == before_hash
+
+
+def test_form_description_migration_updates_only_target_blob_cell(monkeypatch):
+    workbook = openpyxl.Workbook()
+    sheet = workbook.active
+    sheet.title = "Forms"
+    sheet.append(["Form ID", "Description", "Event ID"])
+    sheet.append(["FORM-001", "Old description", "EVT-001"])
+    sheet.append(["FORM-002", "Keep this description", "EVT-002"])
+    source = io.BytesIO()
+    workbook.save(source)
+
+    blob_objects = {"records.xlsx": source.getvalue()}
+    monkeypatch.setattr(storage, "_BLOB_RUNTIME", True)
+    monkeypatch.setattr(storage.blob_storage, "read", lambda path: blob_objects.get(path))
+    monkeypatch.setattr(
+        storage.blob_storage,
+        "write",
+        lambda path, contents, content_type: blob_objects.__setitem__(path, contents),
+    )
+
+    ok, message = storage.migrate_form_description(
+        "FORM-001",
+        "Old description",
+        "New description",
+    )
+
+    assert ok
+    assert "updated" in message
+    result = openpyxl.load_workbook(io.BytesIO(blob_objects["records.xlsx"]), read_only=True)
+    rows = list(result["Forms"].values)
+    result.close()
+    assert rows[1] == ("FORM-001", "New description", "EVT-001")
+    assert rows[2] == ("FORM-002", "Keep this description", "EVT-002")
