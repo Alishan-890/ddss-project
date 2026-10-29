@@ -163,15 +163,15 @@ def login(creds: LoginRequest):
     """Authenticates admin or cabinet members."""
     username = creds.username.strip().lower()
     accounts = storage.get_cabinet_accounts()
-    account = None
-    for acc in accounts:
-        if acc.get("username", "").strip().lower() == username:
-            account = acc
-            break
+    matches = [
+        acc for acc in accounts
+        if str(acc.get("username", "")).strip().lower() == username
+    ]
 
-    if not account:
+    if len(matches) != 1:
         storage.log_activity(creds.username, "FAILED_LOGIN", f"Login failed: username '{creds.username}' not found.")
         raise HTTPException(status_code=401, detail="Invalid username or password.")
+    account = matches[0]
 
     if account.get("status", "Active").lower() != "active":
         storage.log_activity(creds.username, "FAILED_LOGIN", f"Login rejected: account '{creds.username}' is deactivated.")
@@ -183,7 +183,9 @@ def login(creds: LoginRequest):
         storage.log_activity(creds.username, "FAILED_LOGIN", f"Login failed: invalid password for '{creds.username}'.")
         raise HTTPException(status_code=401, detail="Invalid username or password.")
 
-    role = account.get("role", "cabinet")
+    role = str(account.get("role", "cabinet")).strip().lower()
+    if role not in {"admin", "cabinet"}:
+        raise HTTPException(status_code=401, detail="Invalid username or password.")
     token = auth.create_session(
         username=account.get("username"),
         role=role,

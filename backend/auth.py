@@ -39,6 +39,13 @@ def hash_password(password: str, salt: Optional[str] = None) -> Tuple[str, str]:
 
 def verify_password(password: str, salt: str, expected_hash: str) -> bool:
     """Verifies that password matches the supplied hash and salt."""
+    if (
+        not isinstance(salt, str)
+        or not re.fullmatch(r"[0-9a-fA-F]{32}", salt)
+        or not isinstance(expected_hash, str)
+        or not re.fullmatch(r"[0-9a-fA-F]{64}", expected_hash)
+    ):
+        return False
     computed_hash, _ = hash_password(password, salt)
     return hmac.compare_digest(computed_hash, expected_hash)
 

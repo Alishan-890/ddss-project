@@ -66,28 +66,10 @@ if not user:
                         st.rerun()
                     else:
                         err_detail = res.json().get("detail", "Invalid credentials")
-                        st.error(f"Authentication failed: {err_detail}")
+                        st.error(err_detail)
                 except Exception as e:
                     st.error(f"Cannot connect to backend server at {BACKEND_URL}: {str(e)}")
 
-        # Default Demo Credentials Expander
-        with st.expander("🔑 View Default System Credentials (For Teacher & Evaluation Rechecking)", expanded=False):
-            st.markdown(
-                """
-                | Role | Username | Default Password | Portfolio / Title |
-                | :--- | :--- | :--- | :--- |
-                | **Admin** | `admin` | `AdminPassword@123` | System Administrator |
-                | **Cabinet** | `president` | `President@123` | President |
-                | **Cabinet** | `vp` | `VicePres@123` | Vice President |
-                | **Cabinet** | `gensec` | `GenSec@123` | General Secretary |
-                | **Cabinet** | `treasurer` | `Treasurer@123` | Treasurer |
-                | **Cabinet** | `eventmgr` | `EventMgr@123` | Event Manager |
-                | **Cabinet** | `mediahead` | `MediaHead@123` | Media Head |
-                | **Cabinet** | `techhead` | `TechHead@123` | Technical Head |
-                | **Cabinet** | `mktghead` | `MktgHead@123` | Marketing Head |
-                | **Cabinet** | `dischead` | `DiscHead@123` | Discipline Head |
-                """
-            )
 
 else:
     # Logged In Mode
