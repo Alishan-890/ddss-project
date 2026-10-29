@@ -783,59 +783,6 @@ def update_form(form_id: str, new_data: Dict[str, Any], actor: str = "admin") ->
     return True, "Form updated successfully."
 
 
-def migrate_form_description(
-    form_id: str,
-    old_description: str,
-    new_description: str,
-) -> Tuple[bool, str]:
-    """Updates one Blob-backed Forms description without using the local baseline."""
-    if not _BLOB_RUNTIME:
-        return False, "Production Blob storage is not active."
-
-    contents = blob_storage.read("records.xlsx")
-    if contents is None:
-        return False, "Production records workbook was not found."
-
-    workbook = load_workbook(io.BytesIO(contents))
-    if "Forms" not in workbook.sheetnames:
-        return False, "Production records workbook has no Forms sheet."
-
-    worksheet = workbook["Forms"]
-    headers = {
-        str(cell.value).strip(): cell.column
-        for cell in worksheet[1]
-        if cell.value is not None
-    }
-    form_id_column = headers.get("Form ID")
-    description_column = headers.get("Description")
-    if not form_id_column or not description_column:
-        return False, "Production Forms sheet is missing required columns."
-
-    target_cell = None
-    for row in worksheet.iter_rows(min_row=2):
-        if str(row[form_id_column - 1].value or "").strip() == form_id:
-            target_cell = row[description_column - 1]
-            break
-    if target_cell is None:
-        return False, f"Production form {form_id} was not found."
-    if target_cell.value == new_description:
-        return True, "Production form description is already up to date."
-    if target_cell.value != old_description:
-        return False, "Production form description did not match the expected source text."
-
-    target_cell.value = new_description
-    updated = io.BytesIO()
-    workbook.save(updated)
-    updated_bytes = updated.getvalue()
-    load_workbook(io.BytesIO(updated_bytes)).close()
-    blob_storage.write(
-        "records.xlsx",
-        updated_bytes,
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    )
-    return True, "Production form description updated."
-
-
 def delete_form(form_id: str, actor: str = "admin") -> Tuple[bool, str]:
     forms = get_forms()
     target = None

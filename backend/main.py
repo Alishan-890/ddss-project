@@ -789,26 +789,6 @@ def update_form_settings(
     return {"success": True, "message": msg}
 
 
-@app.post("/api/admin/migrate-form-description/{form_id}")
-def migrate_form_description(
-    form_id: str,
-    migration: Dict[str, str],
-    user: dict = Depends(auth.require_role(["admin"])),
-):
-    """Admin-only exact migration for one Production Blob workbook cell."""
-    required = {"old_description", "new_description"}
-    if set(migration) != required:
-        raise HTTPException(status_code=400, detail="Invalid description migration request.")
-    ok, message = storage.migrate_form_description(
-        form_id,
-        migration["old_description"],
-        migration["new_description"],
-    )
-    if not ok:
-        raise HTTPException(status_code=409, detail=message)
-    return {"success": True, "message": message}
-
-
 @app.delete("/api/forms/{form_id}")
 def delete_form(form_id: str, user: dict = Depends(auth.require_role(["admin"]))):
     """Admin only: deletes a form."""
