@@ -186,6 +186,25 @@ def test_cors_preflight_for_production_frontend(isolated_submission):
     assert response.headers["access-control-allow-origin"] == "https://ddss-project.vercel.app"
 
 
+def test_duplicate_registration_message_is_exact(isolated_submission, monkeypatch):
+    monkeypatch.setattr(
+        storage,
+        "get_registrations",
+        lambda: [{"form_id": "TEST-FORM", "roll_no": "25F-DS-999"}],
+    )
+
+    response = client.post(
+        "/api/public/submit",
+        data=submission_data(),
+        files={"id_card_picture": ("synthetic.png", image_bytes(), "image/png")},
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == (
+        "An application for this roll number has already been submitted for the selected form."
+    )
+
+
 def test_storage_failure_returns_structured_503(isolated_submission, monkeypatch):
     monkeypatch.setattr(
         storage,
