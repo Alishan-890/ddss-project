@@ -16,7 +16,7 @@ from fastapi import Header, HTTPException, status
 
 ROLL_PATTERN = re.compile(r"^\d{2}F-DS-\d{2,3}$")
 PAK_PHONE_PATTERN = re.compile(r"^(\+923\d{9}|03\d{9})$")
-NAME_PATTERN = re.compile(r"^[A-Za-z\s]{3,60}$")
+NAME_PATTERN = re.compile(r"^[A-Za-z\s'-]{3,60}$")
 
 ACTIVE_SESSIONS: Dict[str, Dict[str, Any]] = {}
 
@@ -114,6 +114,20 @@ def valid_roll_no(roll: str) -> bool:
 
 def get_allowed_roll_numbers() -> Set[str]:
     """Reads allowed roll numbers from allowed_roll_numbers.csv."""
+    if os.getenv("VERCEL", "").strip().lower() in {"1", "true", "yes"}:
+        try:
+            from backend import blob_storage
+            contents = blob_storage.read("allowed_roll_numbers.csv")
+            if contents is not None:
+                allowed: Set[str] = set()
+                for row in csv.reader(contents.decode("utf-8-sig").splitlines()):
+                    if row:
+                        item = row[0].strip().upper()
+                        if item and item != "ROLL_NO" and valid_roll_no(item):
+                            allowed.add(item)
+                return allowed
+        except Exception:
+            pass
     allowed: Set[str] = set()
     if not ALLOWED_ROLL_FILE.exists():
         return allowed
@@ -136,6 +150,18 @@ def save_allowed_roll_numbers(roll_list: list[str]) -> None:
         if valid_roll_no(roll.strip().upper())
     })
     try:
+        if os.getenv("VERCEL", "").strip().lower() in {"1", "true", "yes"}:
+            from backend import blob_storage
+            if not blob_storage.configured():
+                raise RuntimeError(
+                    "Allowed roll-number storage is unavailable. Configure persistent file storage."
+                )
+            blob_storage.write(
+                "allowed_roll_numbers.csv",
+                ("roll_no\n" + "".join(f"{roll}\n" for roll in cleaned)).encode("utf-8"),
+                "text/csv",
+            )
+            return
         with ALLOWED_ROLL_FILE.open(mode="w", encoding="utf-8", newline="") as file:
             writer = csv.writer(file)
             writer.writerow(["roll_no"])
@@ -163,13 +189,15 @@ def is_roll_number_allowed(roll: str) -> Tuple[bool, str]:
 
 
 def validate_candidate_name(name: str) -> Tuple[bool, str]:
-    """Validates candidate name: letters and spaces only, 3 to 60 characters."""
-    clean_name = name.strip()
+    """Validates and normalizes a candidate name."""
+    clean_name = re.sub(r"\s+", " ", name.strip())
     if not NAME_PATTERN.fullmatch(clean_name):
         return False, (
-            "Candidate name must contain only letters and spaces, "
+            "Candidate name must contain only letters, spaces, hyphens, or apostrophes, "
             "between 3 and 60 characters."
         )
+    if not any(char.isalpha() for char in clean_name):
+        return False, "Candidate name must include at least one letter."
     return True, ""
 
 

@@ -10,7 +10,7 @@
 **DDSS** is an enterprise-grade university registration and management platform built specifically for the **Department of Data Science at DUET**. It provides an end-to-end workflow for:
 1. **Student Registration**: DUET Data Science students can register as **Event Volunteers (Form 1)** or **Event Attendees (Form 2)**.
 2. **Executive Cabinet Operations**: 9 executive cabinet members process applications in **First-In, First-Out (FIFO) queue order**, mark attendance, assign tasks, and export reports.
-3. **Administrative Control**: Full system authority, dynamic form scheduling, database management, whitelisted roll number upload, audit logging, and **LIFO Stack Undo**.
+3. **Administrative Control**: Full system authority, dynamic form scheduling, file-based record management, whitelisted roll number upload, audit logging, and **LIFO Stack Undo**.
 4. **Data Structures & Algorithms (DSA) Practical Implementation**: Handcrafted implementations of **Singly Linked Lists**, **Sorted Arrays**, **Queues**, **Stacks**, **Member Participation History Linked Lists**, **Linear & Binary Search**, and **Bubble, Insertion, Merge, & Quick Sorts**.
 
 ---
@@ -74,11 +74,20 @@ The production frontend is a static HTML/CSS/JavaScript app in [`web/`](web/). D
 
 The frontend calls `https://ddss-project-etdk.vercel.app`. The backend accepts Vercel frontend origins through its `ALLOWED_ORIGINS` environment configuration and Vercel-origin CORS pattern.
 
-### File Storage and Vercel Limitation
+### File Storage and Vercel Production Configuration
 
 The application is completely file-based. `records.xlsx` is the authoritative workbook for structured application data, `allowed_roll_numbers.csv` is the authoritative roll-number allowlist, `activity_log.txt` contains audit/activity entries, and `uploads/` contains private ID-card images. JSON is reserved for appropriate temporary state or exports and is not used as a second authoritative database.
 
-Vercel serverless filesystem storage is temporary. New Excel, CSV, JSON, TXT, and uploaded-file changes made at runtime may be lost after a deployment, restart, or serverless instance replacement. The backend returns a structured HTTP 503 storage error when a runtime file write fails; it does not claim that Vercel filesystem writes are permanent.
+For local development, these files are stored under the repository root and remain fully file-based. Vercel serverless filesystem storage is temporary: new Excel, CSV, JSON, TXT, and uploaded-file changes made directly to the runtime filesystem may be lost after a deployment, restart, or serverless instance replacement.
+
+For persistent Vercel runtime writes without introducing a database, connect a private Vercel Blob store to the **backend** Vercel project and configure one of these supported credential modes:
+
+1. **Connected Vercel Blob store (recommended):** connect the store to the backend project and provide `BLOB_STORE_ID` together with the Vercel OIDC integration credentials.
+2. **Backend-only token:** set `BLOB_READ_WRITE_TOKEN` (or the equivalent `VERCEL_BLOB_READ_WRITE_TOKEN`) in the backend project's Environment Variables for the required environments.
+
+Do not put Blob credentials in `web/`, browser JavaScript, Git, or public documentation. The backend uses private Blob objects for `records.xlsx`, `allowed_roll_numbers.csv`, `activity_log.txt`, and uploaded ID-card images. It seeds a missing object from the repository baseline only when a write operation requires it, then updates the object after a validated local mutation. The backend returns a structured HTTP 503 storage error when persistent storage is unavailable or a runtime write fails.
+
+Blob persistence does not change the authoritative file formats: the workbook remains Excel, the allowlist remains CSV, the audit trail remains TXT, and ID cards remain files under the logical `uploads/` prefix. Vercel's local filesystem warning still applies to any runtime file that is not backed by Blob, and no Vercel filesystem write is claimed to be permanent.
 
 Authorized administrators can download the Excel records workbook, activity log, and secure ID-card archive. The backend and frontend retain the existing domains and deployment arrangement; the static frontend remains a separate Vercel project rooted at `web` with Framework Preset `Other`, a blank/default Build Command, and a blank/default Output Directory.
 

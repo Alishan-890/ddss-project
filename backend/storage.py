@@ -9,6 +9,7 @@ import os
 import io
 import zipfile
 import threading
+import tempfile
 from pathlib import Path
 from datetime import datetime
 from typing import Dict, List, Any, Optional, Tuple
@@ -31,6 +32,7 @@ from backend.dsa import (
     quick_sort
 )
 from backend.auth import hash_password
+from backend import blob_storage
 
 # Base Directories
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -50,6 +52,8 @@ submissions_queue = Queue()
 undo_stack = Stack()
 member_histories: Dict[str, MemberParticipationHistory] = {}
 cabinet_accounts_list: List[Dict[str, Any]] = []
+_BLOB_RUNTIME = False
+_BLOB_ROOT: Optional[Path] = None
 
 SHEET_SCHEMAS = {
     "Members": [
@@ -106,9 +110,15 @@ def log_activity(actor: str, action: str, details: str) -> None:
     """
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     line = f"{now_str} | {actor.strip()} | {action.strip()} | {details.strip()}\n"
+    if is_vercel_runtime() and not _BLOB_RUNTIME:
+        print(f"[Activity log unavailable] {line.rstrip()}")
+        return
     try:
         with open(ACTIVITY_LOG_PATH, mode="a", encoding="utf-8") as f:
             f.write(line)
+        if _BLOB_RUNTIME:
+            _ensure_blob_seeded()
+            blob_storage.write("activity_log.txt", ACTIVITY_LOG_PATH.read_bytes(), "text/plain")
     except Exception as e:
         print(f"[Error writing activity log]: {e}")
 
@@ -168,8 +178,18 @@ def init_storage(read_only: Optional[bool] = None) -> None:
     Vercel uses read-only initialization because its deployed repository files
     must not be rewritten while importing the FastAPI application.
     """
+    global _BLOB_RUNTIME, _BLOB_ROOT, RECORDS_EXCEL_PATH, ACTIVITY_LOG_PATH, UPLOADS_DIR
     if read_only is None:
         read_only = is_vercel_runtime()
+
+    _BLOB_RUNTIME = bool(read_only and is_vercel_runtime() and blob_storage.configured())
+    if _BLOB_RUNTIME:
+        _BLOB_ROOT = Path(tempfile.mkdtemp(prefix="ddss-blob-"))
+        RECORDS_EXCEL_PATH = _BLOB_ROOT / "records.xlsx"
+        ACTIVITY_LOG_PATH = _BLOB_ROOT / "activity_log.txt"
+        UPLOADS_DIR = _BLOB_ROOT / "uploads"
+        _load_blob_file("records.xlsx", RECORDS_EXCEL_PATH)
+        _load_blob_file("activity_log.txt", ACTIVITY_LOG_PATH)
 
     if not read_only:
         UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
@@ -180,6 +200,45 @@ def init_storage(read_only: Optional[bool] = None) -> None:
 
     # Load into DSA structures
     load_all_records_to_dsa()
+
+
+def _load_blob_file(pathname: str, destination: Path) -> None:
+    contents = blob_storage.read(pathname)
+    if contents is not None:
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(contents)
+    else:
+        source = PROJECT_ROOT / pathname
+        if source.is_file():
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_bytes(source.read_bytes())
+
+
+def _ensure_blob_seeded() -> None:
+    if not _BLOB_RUNTIME:
+        raise OSError(
+            "Persistent file storage is unavailable. Configure BLOB_READ_WRITE_TOKEN "
+            "on the backend Vercel project."
+        )
+    if blob_storage.read("records.xlsx") is None:
+        blob_storage.write("records.xlsx", Path(PROJECT_ROOT / "records.xlsx").read_bytes(),
+                           "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    if blob_storage.read("allowed_roll_numbers.csv") is None:
+        blob_storage.write("allowed_roll_numbers.csv", (PROJECT_ROOT / "allowed_roll_numbers.csv").read_bytes(),
+                           "text/csv")
+    if blob_storage.read("activity_log.txt") is None:
+        blob_storage.write("activity_log.txt", (PROJECT_ROOT / "activity_log.txt").read_bytes(),
+                           "text/plain")
+
+
+def _persist_blob_workbook() -> None:
+    if _BLOB_RUNTIME:
+        _ensure_blob_seeded()
+        blob_storage.write(
+            "records.xlsx",
+            RECORDS_EXCEL_PATH.read_bytes(),
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
 
 
 def _ensure_workbook_structure() -> None:
@@ -371,6 +430,12 @@ def _write_sheet_dicts(sheet_name: str, records: List[Dict[str, Any]]) -> Tuple[
     Thread-safe overwrite of a sheet's rows using provided dictionaries.
     Handles file locked errors gracefully.
     """
+    if is_vercel_runtime() and not _BLOB_RUNTIME:
+        return (
+            False,
+            "Submission could not be saved because persistent file storage is temporarily unavailable. "
+            "Please try again later.",
+        )
     with EXCEL_LOCK:
         try:
             wb = load_workbook(RECORDS_EXCEL_PATH)
@@ -393,6 +458,7 @@ def _write_sheet_dicts(sheet_name: str, records: List[Dict[str, Any]]) -> Tuple[
 
             _refresh_derived_sheets(wb)
             wb.save(RECORDS_EXCEL_PATH)
+            _persist_blob_workbook()
             return True, "Saved successfully."
         except PermissionError:
             err = "Permission Error: records.xlsx is open or locked by another program. Please close Excel and try again."
@@ -1073,3 +1139,36 @@ def create_id_cards_zip() -> io.BytesIO:
                 zf.write(path, arcname=path.relative_to(UPLOADS_DIR).as_posix())
     zip_buffer.seek(0)
     return zip_buffer
+
+
+def save_upload(contents: bytes, form_id: str, filename: str, content_type: str) -> str:
+    object_path = f"uploads/{form_id}/{filename}"
+    if _BLOB_RUNTIME:
+        _ensure_blob_seeded()
+        blob_storage.write(object_path, contents, content_type)
+        return f"{form_id}/{filename}"
+    destination = UPLOADS_DIR / form_id / filename
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_bytes(contents)
+    return destination.relative_to(UPLOADS_DIR).as_posix()
+
+
+def read_upload(object_path: str) -> bytes:
+    if _BLOB_RUNTIME:
+        contents = blob_storage.read(f"uploads/{object_path.lstrip('/')}")
+        if contents is None:
+            raise FileNotFoundError(object_path)
+        return contents
+    path = (UPLOADS_DIR / object_path).resolve()
+    path.relative_to(UPLOADS_DIR.resolve())
+    return path.read_bytes()
+
+
+def delete_upload(object_path: str) -> None:
+    if _BLOB_RUNTIME:
+        blob_storage.delete(f"uploads/{object_path.lstrip('/')}")
+        return
+    path = (UPLOADS_DIR / object_path).resolve()
+    path.relative_to(UPLOADS_DIR.resolve())
+    if path.is_file():
+        path.unlink()

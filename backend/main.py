@@ -295,6 +295,7 @@ async def submit_student_form(
             raise HTTPException(status_code=400, detail=err_msg)
 
     # 5. Validate Name
+    candidate_name = " ".join(candidate_name.strip().split())
     is_valid_name, name_err = auth.validate_candidate_name(candidate_name)
     if not is_valid_name:
         raise HTTPException(status_code=400, detail=name_err)
@@ -332,16 +333,23 @@ async def submit_student_form(
     # 8. Save ID Card Image to uploads/<form_id>/<uuid>.<ext>
     ext = "png" if img_format == "PNG" else "jpg"
     filename = f"{uuid.uuid4().hex}.{ext}"
-    form_upload_dir = storage.UPLOADS_DIR / form_id
-    dest_path = form_upload_dir / filename
+    upload_reference = f"{form_id}/{filename}"
     try:
-        form_upload_dir.mkdir(parents=True, exist_ok=True)
-        dest_path.write_bytes(file_bytes)
-        upload_reference = dest_path.relative_to(storage.UPLOADS_DIR).as_posix()
+        upload_reference = storage.save_upload(
+            file_bytes,
+            form_id,
+            filename,
+            id_card_picture.content_type or "application/octet-stream",
+        )
     except OSError as exc:
         raise HTTPException(
             status_code=503,
             detail="Registration storage is unavailable. Configure file storage before accepting submissions.",
+        ) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Submission could not be saved because persistent file storage is temporarily unavailable. Please try again later.",
         ) from exc
 
     # 9. Create Submission Record
@@ -354,7 +362,7 @@ async def submit_student_form(
         "submission_id": ref_id,
         "form_id": form_id,
         "event_title": target_form.get("event_title", ""),
-        "candidate_name": candidate_name.strip(),
+        "candidate_name": candidate_name,
         "roll_no": clean_roll,
         "phone_no": phone_no.strip(),
         "department": department.strip(),
@@ -368,8 +376,7 @@ async def submit_student_form(
         ok, msg = storage.add_submission(submission_dict, form_type)
     except Exception as exc:
         try:
-            if dest_path.is_file():
-                dest_path.unlink()
+            storage.delete_upload(upload_reference)
         except OSError:
             pass
         raise HTTPException(
@@ -378,8 +385,7 @@ async def submit_student_form(
         ) from exc
     if not ok:
         try:
-            if dest_path.is_file():
-                dest_path.unlink()
+            storage.delete_upload(upload_reference)
         except OSError:
             pass
         raise HTTPException(status_code=503, detail=msg)
@@ -389,7 +395,7 @@ async def submit_student_form(
         "reference_number": ref_id,
         "form_type": form_type,
         "event_title": target_form.get("event_title"),
-        "candidate_name": candidate_name.strip(),
+        "candidate_name": candidate_name,
         "roll_no": clean_roll,
         "message": f"Application submitted successfully! Your reference ID is {ref_id}."
     }
@@ -408,6 +414,16 @@ def get_uploaded_image(
     Serves ID card pictures.
     Private: restricted strictly to authenticated Admin and Cabinet members.
     """
+    if storage.is_vercel_runtime() and getattr(storage, "_BLOB_RUNTIME", False):
+        try:
+            return StreamingResponse(
+                io.BytesIO(storage.read_upload(file_path)),
+                media_type="application/octet-stream",
+            )
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail="File not found.") from exc
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail="Persistent file storage is unavailable.") from exc
     uploads_root = storage.UPLOADS_DIR.resolve()
     safe_path = (uploads_root / file_path).resolve()
     try:

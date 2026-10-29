@@ -5,11 +5,21 @@ Enforces client-side validation (regex, image size & Pillow type) before calling
 """
 
 import io
+from datetime import datetime
 import requests
 import streamlit as st
 from PIL import Image
 
 from frontend.config import BACKEND_URL
+
+
+def _display_datetime(value: str, fallback: str) -> str:
+    if not value:
+        return fallback
+    try:
+        return datetime.fromisoformat(str(value).replace(" ", "T")).strftime("%d %b %Y, %I:%M %p")
+    except ValueError:
+        return str(value)
 
 
 def render_student_portal():
@@ -53,7 +63,10 @@ def render_student_portal():
         st.markdown(f"**Form Type:** `{selected_form.get('form_type')}`")
         st.markdown(f"**Details:** {selected_form.get('description')}")
         if selected_form.get("open_time") or selected_form.get("close_time"):
-            st.caption(f"Schedule: 🕒 Opens: {selected_form.get('open_time') or 'Immediately'} | ⌛ Closes: {selected_form.get('close_time') or 'No deadline'}")
+            st.caption(
+                f"Schedule: 🕒 Opens: {_display_datetime(selected_form.get('open_time'), 'Immediately')} | "
+                f"⌛ Closes: {_display_datetime(selected_form.get('close_time'), 'No deadline')}"
+            )
     with col2:
         if is_open:
             st.success("🟢 OPEN FOR REGISTRATION")
@@ -85,10 +98,10 @@ def render_student_portal():
             ]
             department = st.selectbox("Department *", dept_options, index=0)
 
-        st.markdown("##### 🪪 Mandatory Student ID Card Picture")
+        st.markdown("##### 🪪 Mandatory Student ID Card Image")
         st.caption("Upload a clear photo of your DUET student ID card. Max size: **500 KB**. Accepted formats: **JPG, JPEG, PNG**.")
         uploaded_file = st.file_uploader(
-            "Choose ID Card Image",
+            "Choose Student ID Card Image",
             type=["jpg", "jpeg", "png"],
             key="id_card_uploader"
         )
@@ -142,7 +155,7 @@ def render_student_portal():
                 if api_resp.status_code == 200:
                     res_json = api_resp.json()
                     st.balloons()
-                    st.success("🎉 Application Submitted Successfully!")
+                    st.success("🎉 Application submitted successfully!")
                     st.markdown(
                         f"""
                         <div style="background-color: #ECFDF5; border: 2px solid #10B981; border-radius: 10px; padding: 20px; margin: 16px 0;">
