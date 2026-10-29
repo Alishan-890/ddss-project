@@ -361,7 +361,9 @@ def test_api_duplicate_submission():
     files2 = {"id_card_picture": ("id.png", img_data, "image/png")}
     resp2 = client.post("/api/public/submit", data=data, files=files2)
     assert resp2.status_code == 400
-    assert "Duplicate submission" in resp2.json().get("detail", "")
+    assert resp2.json().get("detail") == (
+        "An application for this roll number has already been submitted for the selected form."
+    )
 
 
 def test_cabinet_trying_admin_only_action():

@@ -74,8 +74,11 @@ def test_health_check_deletes_diagnostic_object(monkeypatch):
 
 
 def test_name_validation_normalizes_and_accepts_common_names():
+    assert auth.normalize_candidate_name("  muhammad   ali  ") == "Muhammad Ali"
+    assert auth.normalize_candidate_name("ali-shan") == "Ali-Shan"
+    assert auth.normalize_candidate_name("o'connor") == "O'Connor"
     assert auth.validate_candidate_name("  Anne-Marie   O'Neil  ") == (True, "")
     assert auth.validate_candidate_name("---") == (
         False,
-        "Candidate name must include at least one letter.",
+        "Enter a valid full name using letters, spaces, hyphens, or apostrophes.",
     )

@@ -302,12 +302,12 @@ async def submit_student_form(
     for r in all_regs:
         if (r.get("form_id", "").strip().lower() == form_id.strip().lower() and
                 r.get("roll_no", "").strip().upper() == clean_roll):
-            err_msg = f"Duplicate submission! Roll number {clean_roll} has already submitted this form."
+            err_msg = "An application for this roll number has already been submitted for the selected form."
             storage.log_activity(clean_roll, "REJECTED_SUBMISSION_DUPLICATE", err_msg)
             raise HTTPException(status_code=400, detail=err_msg)
 
     # 5. Validate Name
-    candidate_name = " ".join(candidate_name.strip().split())
+    candidate_name = auth.normalize_candidate_name(candidate_name)
     is_valid_name, name_err = auth.validate_candidate_name(candidate_name)
     if not is_valid_name:
         raise HTTPException(status_code=400, detail=name_err)

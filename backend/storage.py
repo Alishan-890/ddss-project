@@ -333,7 +333,7 @@ def _create_default_workbook() -> None:
 
     # 5. Add 3 Forms (2 open, 1 closed)
     sample_forms = [
-        ("FORM-001", "EVT-001", "Data Science Bootcamp 2026", "Volunteer", "Join the organizing committee as a volunteer guide, usher, or lab mentor.", "True", "2026-10-01 00:00:00", "2026-11-04 23:59:59", "30", "2026-10-01 10:00:00"),
+        ("FORM-001", "EVT-001", "Data Science Bootcamp 2026", "Volunteer", "Join the event organizing team as a volunteer guide, usher, or lab mentor.", "True", "2026-10-01 00:00:00", "2026-11-04 23:59:59", "30", "2026-10-01 10:00:00"),
         ("FORM-002", "EVT-002", "DUET AI & Data Summit", "Attendee", "Register your attendee seat for keynotes, workshops, and high tea.", "True", "2026-10-01 00:00:00", "2026-11-14 23:59:59", "200", "2026-10-01 10:30:00"),
         ("FORM-003", "EVT-005", "Data Visualization Masterclass", "Attendee", "Registration is now concluded for the completed masterclass.", "False", "2026-10-01 00:00:00", "2026-10-14 23:59:59", "50", "2026-10-01 11:00:00")
     ]

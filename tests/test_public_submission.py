@@ -122,7 +122,9 @@ def test_duplicate_registration_returns_400(isolated_submission, monkeypatch):
     )
 
     assert response.status_code == 400
-    assert "Duplicate submission" in response.json()["detail"]
+    assert response.json()["detail"] == (
+        "An application for this roll number has already been submitted for the selected form."
+    )
 
 
 def test_invalid_image_type_returns_400(isolated_submission):

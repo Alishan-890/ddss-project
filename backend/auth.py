@@ -190,15 +190,20 @@ def is_roll_number_allowed(roll: str) -> Tuple[bool, str]:
 
 def validate_candidate_name(name: str) -> Tuple[bool, str]:
     """Validates and normalizes a candidate name."""
-    clean_name = re.sub(r"\s+", " ", name.strip())
+    clean_name = normalize_candidate_name(name)
     if not NAME_PATTERN.fullmatch(clean_name):
         return False, (
-            "Candidate name must contain only letters, spaces, hyphens, or apostrophes, "
-            "between 3 and 60 characters."
+            "Enter a valid full name using letters, spaces, hyphens, or apostrophes."
         )
     if not any(char.isalpha() for char in clean_name):
-        return False, "Candidate name must include at least one letter."
+        return False, "Enter a valid full name using letters, spaces, hyphens, or apostrophes."
     return True, ""
+
+
+def normalize_candidate_name(name: str) -> str:
+    """Trims, collapses spaces, and capitalizes name components safely."""
+    collapsed = re.sub(r"\s+", " ", name.strip())
+    return collapsed.title()
 
 
 def validate_phone_number(phone: str) -> Tuple[bool, str]:
@@ -206,7 +211,6 @@ def validate_phone_number(phone: str) -> Tuple[bool, str]:
     clean_phone = phone.strip().replace(" ", "").replace("-", "")
     if not PAK_PHONE_PATTERN.fullmatch(clean_phone):
         return False, (
-            "Invalid Pakistani phone number. Must be like "
-            "03001234567 or +923001234567."
+            "Enter a valid Pakistani mobile number, for example 03001234567."
         )
     return True, ""
