@@ -182,7 +182,7 @@ def init_storage(read_only: Optional[bool] = None) -> None:
     if read_only is None:
         read_only = is_vercel_runtime()
 
-    _BLOB_RUNTIME = bool(read_only and is_vercel_runtime() and blob_storage.configured())
+    _BLOB_RUNTIME = bool(read_only and is_vercel_runtime())
     if _BLOB_RUNTIME:
         _BLOB_ROOT = Path(tempfile.mkdtemp(prefix="ddss-blob-"))
         RECORDS_EXCEL_PATH = _BLOB_ROOT / "records.xlsx"
@@ -247,7 +247,10 @@ def _refresh_blob_workbook() -> None:
     """Refreshes the production read snapshot from the current Blob object."""
     if not _BLOB_RUNTIME:
         return
-    contents = blob_storage.read("records.xlsx")
+    try:
+        contents = blob_storage.read("records.xlsx")
+    except blob_storage.BlobStorageError:
+        return
     if contents is not None:
         RECORDS_EXCEL_PATH.parent.mkdir(parents=True, exist_ok=True)
         RECORDS_EXCEL_PATH.write_bytes(contents)
