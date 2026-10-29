@@ -156,17 +156,27 @@ def _row_to_dict(headers: List[str], row_values: tuple) -> Dict[str, Any]:
     return d
 
 
-def init_storage() -> None:
-    """
-    Initializes storage. If records.xlsx does not exist, creates it with default sample data.
-    Then loads data into memory and populates DSA structures.
-    """
-    UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+def is_vercel_runtime() -> bool:
+    """Returns whether the process is running in Vercel's serverless runtime."""
+    return os.getenv("VERCEL", "").strip().lower() in {"1", "true", "yes"}
 
-    if not RECORDS_EXCEL_PATH.exists():
-        _create_default_workbook()
-    else:
-        _ensure_workbook_structure()
+
+def init_storage(read_only: Optional[bool] = None) -> None:
+    """
+    Initializes storage and populates the in-memory DSA structures.
+
+    Vercel uses read-only initialization because its deployed repository files
+    must not be rewritten while importing the FastAPI application.
+    """
+    if read_only is None:
+        read_only = is_vercel_runtime()
+
+    if not read_only:
+        UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+        if not RECORDS_EXCEL_PATH.exists():
+            _create_default_workbook()
+        else:
+            _ensure_workbook_structure()
 
     # Load into DSA structures
     load_all_records_to_dsa()
