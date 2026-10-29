@@ -64,7 +64,8 @@ SHEET_SCHEMAS = {
         "Phone No", "Department", "ID Card File", "Submitted At", "Status", "Reviewed By"
     ],
     "Events": [
-        "Event ID", "Title", "Description", "Date", "Time", "Venue", "Status", "Created By"
+        "Event ID", "Title", "Description", "Date", "Time", "Start Time",
+        "End Time", "Venue", "Status", "Created By", "Created At"
     ],
     "Forms": [
         "Form ID", "Event ID", "Event Title", "Form Type", "Description",
@@ -72,7 +73,8 @@ SHEET_SCHEMAS = {
     ],
     "Registrations": [
         "Registration ID", "Form ID", "Form Type", "Event Title", "Candidate Name",
-        "Roll No", "Phone No", "Department", "Submitted At", "Status", "Reviewed By"
+        "Roll No", "Phone No", "Department", "ID Card File", "Submitted At",
+        "Status", "Reviewed By"
     ],
     "Attendance": [
         "Attendance ID", "Event ID", "Event Title", "Roll No", "Candidate Name",
@@ -85,6 +87,14 @@ SHEET_SCHEMAS = {
     "Cabinet": [
         "Username", "Full Name", "Title", "Role", "Email", "Phone",
         "Status", "Password Hash", "Salt", "Created At"
+    ],
+    "Queue": [
+        "Submission ID", "Form ID", "Form Type", "Event Title", "Candidate Name",
+        "Roll No", "Submitted At", "Status"
+    ],
+    "Participation History": [
+        "Roll No", "Candidate Name", "Event ID", "Event Title", "Role",
+        "Attendance Status", "Marked At", "Marked By"
     ]
 }
 
@@ -151,13 +161,43 @@ def init_storage() -> None:
     Initializes storage. If records.xlsx does not exist, creates it with default sample data.
     Then loads data into memory and populates DSA structures.
     """
-    os.makedirs(UPLOADS_DIR, exist_ok=True)
+    UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
 
-    if not os.path.exists(RECORDS_EXCEL_PATH):
+    if not RECORDS_EXCEL_PATH.exists():
         _create_default_workbook()
+    else:
+        _ensure_workbook_structure()
 
     # Load into DSA structures
     load_all_records_to_dsa()
+
+
+def _ensure_workbook_structure() -> None:
+    """Adds required sheets/columns without removing existing workbook data."""
+    with EXCEL_LOCK:
+        wb = load_workbook(RECORDS_EXCEL_PATH)
+        changed = False
+        for sheet_name, headers in SHEET_SCHEMAS.items():
+            if sheet_name not in wb.sheetnames:
+                _apply_sheet_styling(wb.create_sheet(title=sheet_name), headers)
+                changed = True
+                continue
+            ws = wb[sheet_name]
+            existing = [
+                str(cell.value).strip() if cell.value is not None else ""
+                for cell in ws[1]
+            ] if ws.max_row else []
+            missing = [header for header in headers if header not in existing]
+            if missing:
+                for header in missing:
+                    ws.cell(row=1, column=ws.max_column + 1, value=header)
+                _apply_sheet_styling(ws, headers)
+                changed = True
+
+        _refresh_derived_sheets(wb)
+        changed = True
+        if changed:
+            wb.save(RECORDS_EXCEL_PATH)
 
 
 def _create_default_workbook() -> None:
@@ -210,11 +250,11 @@ def _create_default_workbook() -> None:
 
     # 4. Add 5 Sample Events
     sample_events = [
-        ("EVT-001", "Data Science Bootcamp 2026", "Intensive hands-on Python & ML workshop for freshman undergraduates", "2026-11-05", "10:00", "Main Auditorium", "Upcoming", "admin"),
-        ("EVT-002", "DUET AI & Data Summit", "Annual keynote conference featuring industry leaders and tech stalls", "2026-11-15", "09:30", "DUET Convocation Hall", "Upcoming", "admin"),
-        ("EVT-003", "Kaggle Hackathon Spring", "24-hour predictive modeling competition with cash prizes", "2026-11-20", "14:00", "DS Computer Lab 1", "Upcoming", "president"),
-        ("EVT-004", "Industry Career & Resume Clinic", "Guidance session by DUET alumni working in Top Data firms", "2026-11-28", "11:00", "Seminar Hall B", "Upcoming", "vp"),
-        ("EVT-005", "Data Visualization Masterclass", "Tableau and PowerBI dashboard workshop", "2026-10-15", "15:00", "DS Lab 2", "Completed", "techhead")
+        ("EVT-001", "Data Science Bootcamp 2026", "Intensive hands-on Python & ML workshop for freshman undergraduates", "2026-11-05", "10:00", "10:00", "16:00", "Main Auditorium", "Upcoming", "admin", "2026-10-01 09:00:00"),
+        ("EVT-002", "DUET AI & Data Summit", "Annual keynote conference featuring industry leaders and tech stalls", "2026-11-15", "09:30", "09:30", "17:00", "DUET Convocation Hall", "Upcoming", "admin", "2026-10-01 09:05:00"),
+        ("EVT-003", "Kaggle Hackathon Spring", "24-hour predictive modeling competition with cash prizes", "2026-11-20", "14:00", "14:00", "23:59", "DS Computer Lab 1", "Upcoming", "president", "2026-10-01 09:10:00"),
+        ("EVT-004", "Industry Career & Resume Clinic", "Guidance session by DUET alumni working in Top Data firms", "2026-11-28", "11:00", "11:00", "14:00", "Seminar Hall B", "Upcoming", "vp", "2026-10-01 09:15:00"),
+        ("EVT-005", "Data Visualization Masterclass", "Tableau and PowerBI dashboard workshop", "2026-10-15", "15:00", "15:00", "18:00", "DS Lab 2", "Completed", "techhead", "2026-10-01 09:20:00")
     ]
     ws_events = wb["Events"]
     for ev in sample_events:
@@ -231,14 +271,14 @@ def _create_default_workbook() -> None:
         ws_forms.append(list(f))
 
     # Create dummy ID card placeholder in uploads
-    dummy_pic = os.path.join(UPLOADS_DIR, "sample_idcard.png")
-    if not os.path.exists(dummy_pic):
+    dummy_pic = UPLOADS_DIR / "sample_idcard.png"
+    if not dummy_pic.exists():
         try:
             from PIL import Image, ImageDraw
             img = Image.new('RGB', (400, 250), color=(26, 54, 93))
             d = ImageDraw.Draw(img)
             d.text((40, 110), "DUET STUDENT ID CARD", fill=(255, 255, 255))
-            img.save(dummy_pic, "PNG")
+            img.save(str(dummy_pic), "PNG")
         except Exception:
             pass
 
@@ -341,6 +381,7 @@ def _write_sheet_dicts(sheet_name: str, records: List[Dict[str, Any]]) -> Tuple[
                     row_val.append(rec.get(k, ""))
                 ws.append(row_val)
 
+            _refresh_derived_sheets(wb)
             wb.save(RECORDS_EXCEL_PATH)
             return True, "Saved successfully."
         except PermissionError:
@@ -351,6 +392,57 @@ def _write_sheet_dicts(sheet_name: str, records: List[Dict[str, Any]]) -> Tuple[
             err = f"Failed to save records.xlsx: {str(e)}"
             log_activity("SYSTEM", "EXCEL_WRITE_ERROR", err)
             return False, err
+
+
+def _refresh_derived_sheets(wb) -> None:
+    """Refreshes queue/history reports from the authoritative workbook sheets."""
+    queue_records = []
+    for source in ("Volunteers", "Attendees"):
+        ws = wb[source] if source in wb.sheetnames else None
+        if not ws or ws.max_row < 2:
+            continue
+        rows = list(ws.iter_rows(values_only=True))
+        headers = [str(value) for value in rows[0]]
+        for row in rows[1:]:
+            record = _row_to_dict(headers, row)
+            if record.get("status", "").lower() == "pending":
+                queue_records.append(record)
+    queue_records.sort(key=lambda record: record.get("submitted_at", ""))
+
+    history_records = []
+    ws = wb["Attendance"] if "Attendance" in wb.sheetnames else None
+    if ws and ws.max_row >= 2:
+        rows = list(ws.iter_rows(values_only=True))
+        headers = [str(value) for value in rows[0]]
+        for row in rows[1:]:
+            attendance = _row_to_dict(headers, row)
+            history_records.append({
+                "roll_no": attendance.get("roll_no", ""),
+                "candidate_name": attendance.get("candidate_name", ""),
+                "event_id": attendance.get("event_id", ""),
+                "event_title": attendance.get("event_title", ""),
+                "role": attendance.get("role", ""),
+                "attendance_status": attendance.get("status", ""),
+                "marked_at": attendance.get("marked_at", ""),
+                "marked_by": attendance.get("marked_by", ""),
+            })
+
+    for sheet_name, records in (
+        ("Queue", queue_records),
+        ("Participation History", history_records),
+    ):
+        if sheet_name not in wb.sheetnames:
+            ws = wb.create_sheet(title=sheet_name)
+        else:
+            ws = wb[sheet_name]
+        ws.delete_rows(1, ws.max_row + 1)
+        headers = SHEET_SCHEMAS[sheet_name]
+        _apply_sheet_styling(ws, headers)
+        for record in records:
+            ws.append([
+                record.get(header.lower().replace(" ", "_").replace("-", "_"), "")
+                for header in headers
+            ])
 
 
 def load_all_records_to_dsa() -> None:
@@ -667,6 +759,7 @@ def add_submission(submission: Dict[str, Any], form_type: str) -> Tuple[bool, st
         "roll_no": submission.get("roll_no"),
         "phone_no": submission.get("phone_no"),
         "department": submission.get("department"),
+        "id_card_file": submission.get("id_card_file"),
         "submitted_at": submission.get("submitted_at"),
         "status": submission.get("status", "Pending"),
         "reviewed_by": submission.get("reviewed_by", "Unassigned")
@@ -965,10 +1058,8 @@ def create_id_cards_zip() -> io.BytesIO:
     """Creates a zip archive in-memory containing all uploaded ID card images."""
     zip_buffer = io.BytesIO()
     with zipfile.ZipFile(zip_buffer, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
-        for root, dirs, files in os.walk(UPLOADS_DIR):
-            for file in files:
-                full_path = os.path.join(root, file)
-                rel_path = os.path.relpath(full_path, UPLOADS_DIR)
-                zf.write(full_path, arcname=rel_path)
+        for path in UPLOADS_DIR.rglob("*"):
+            if path.is_file():
+                zf.write(path, arcname=path.relative_to(UPLOADS_DIR).as_posix())
     zip_buffer.seek(0)
     return zip_buffer

@@ -7,6 +7,7 @@ Event and Form management, Submissions, Attendance, and File Handling.
 
 import os
 import io
+import json
 import time
 import uuid
 import csv
@@ -20,8 +21,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 from PIL import Image
 
-from backend import storage
 from backend import auth
+from backend import storage
 from backend import dsa
 from backend.models import (
     LoginRequest, LoginResponse, MemberModel, EventModel, FormModel,
@@ -328,26 +329,19 @@ async def submit_student_form(
             detail=f"The uploaded file is not a valid or readable image: {str(e)}"
         )
 
-    # 8. Save ID Card Image to uploads/<form_id>/<clean_roll>_idcard.<ext>
-    form_upload_dir = os.path.join(storage.UPLOADS_DIR, form_id)
-    try:
-        os.makedirs(form_upload_dir, exist_ok=True)
-    except OSError as exc:
-        raise HTTPException(
-            status_code=503,
-            detail="Registration storage is unavailable. Configure persistent production storage before accepting submissions."
-        ) from exc
+    # 8. Save ID Card Image to uploads/<form_id>/<uuid>.<ext>
     ext = "png" if img_format == "PNG" else "jpg"
-    filename = f"{clean_roll}_idcard.{ext}"
-    dest_path = os.path.join(form_upload_dir, filename)
-
+    filename = f"{uuid.uuid4().hex}.{ext}"
+    form_upload_dir = storage.UPLOADS_DIR / form_id
+    dest_path = form_upload_dir / filename
     try:
-        with open(dest_path, "wb") as f_out:
-            f_out.write(file_bytes)
+        form_upload_dir.mkdir(parents=True, exist_ok=True)
+        dest_path.write_bytes(file_bytes)
+        upload_reference = dest_path.relative_to(storage.UPLOADS_DIR).as_posix()
     except OSError as exc:
         raise HTTPException(
             status_code=503,
-            detail="Registration storage is unavailable. Configure persistent production storage before accepting submissions."
+            detail="Registration storage is unavailable. Configure file storage before accepting submissions.",
         ) from exc
 
     # 9. Create Submission Record
@@ -364,7 +358,7 @@ async def submit_student_form(
         "roll_no": clean_roll,
         "phone_no": phone_no.strip(),
         "department": department.strip(),
-        "id_card_file": os.path.join(form_id, filename).replace("\\", "/"),
+        "id_card_file": upload_reference,
         "submitted_at": now_str,
         "status": "Pending",
         "reviewed_by": "Unassigned"
@@ -374,8 +368,8 @@ async def submit_student_form(
         ok, msg = storage.add_submission(submission_dict, form_type)
     except Exception as exc:
         try:
-            if os.path.isfile(dest_path):
-                os.remove(dest_path)
+            if dest_path.is_file():
+                dest_path.unlink()
         except OSError:
             pass
         raise HTTPException(
@@ -384,8 +378,8 @@ async def submit_student_form(
         ) from exc
     if not ok:
         try:
-            if os.path.isfile(dest_path):
-                os.remove(dest_path)
+            if dest_path.is_file():
+                dest_path.unlink()
         except OSError:
             pass
         raise HTTPException(status_code=503, detail=msg)
@@ -414,10 +408,13 @@ def get_uploaded_image(
     Serves ID card pictures.
     Private: restricted strictly to authenticated Admin and Cabinet members.
     """
-    safe_path = os.path.normpath(os.path.join(storage.UPLOADS_DIR, file_path))
-    if not safe_path.startswith(os.path.normpath(storage.UPLOADS_DIR)):
+    uploads_root = storage.UPLOADS_DIR.resolve()
+    safe_path = (uploads_root / file_path).resolve()
+    try:
+        safe_path.relative_to(uploads_root)
+    except ValueError:
         raise HTTPException(status_code=403, detail="Access denied.")
-    if not os.path.exists(safe_path) or not os.path.isfile(safe_path):
+    if not safe_path.is_file():
         raise HTTPException(status_code=404, detail="File not found.")
     return FileResponse(safe_path)
 
@@ -687,6 +684,20 @@ def create_event(
     event: EventModel,
     user: dict = Depends(auth.require_role(["admin", "cabinet"]))
 ):
+    if event.start_time and event.end_time:
+        try:
+            start = datetime.strptime(event.start_time, "%H:%M")
+            end = datetime.strptime(event.end_time, "%H:%M")
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=400,
+                detail="Event start_time and end_time must use HH:MM format.",
+            ) from exc
+        if start >= end:
+            raise HTTPException(
+                status_code=400,
+                detail="Event start time must be before end time.",
+            )
     ev_dict = event.dict()
     ev_dict["created_by"] = user.get("username", "admin")
     ok, msg = storage.add_event(ev_dict, actor=user.get("username"))
@@ -839,7 +850,9 @@ def mark_attendance(
     clean_roll = roll_no.strip().upper()
     events = storage.get_events()
     ev = next((e for e in events if e.get("event_id") == event_id), None)
-    event_title = ev.get("title", "") if ev else "Event"
+    if not ev:
+        raise HTTPException(status_code=404, detail="Event not found.")
+    event_title = ev.get("title", "")
 
     # Fetch candidate name from Members or Submissions
     candidate_name = clean_roll
@@ -852,6 +865,11 @@ def mark_attendance(
             if r.get("roll_no", "").strip().upper() == clean_roll:
                 candidate_name = r.get("candidate_name")
                 break
+        if candidate_name == clean_roll:
+            raise HTTPException(
+                status_code=400,
+                detail="Attendance can only be marked for a registered participant.",
+            )
 
     at_id = f"ATN-{datetime.now().strftime('%Y%m%d%H%M%S')}-{clean_roll[-3:]}"
     at_rec = {
@@ -1032,7 +1050,11 @@ async def upload_allowed_rolls(
         auth.save_allowed_roll_numbers(new_rolls)
         storage.log_activity(user.get("username"), "UPLOAD_ALLOWED_ROLLS", f"Updated allowed roll list with {len(new_rolls)} students.")
         return {"success": True, "count": len(new_rolls), "message": f"Successfully updated allowed roll list with {len(new_rolls)} entries."}
-    except Exception as e:
+    except RuntimeError as e:
+        raise HTTPException(status_code=503, detail=str(e)) from e
+    except HTTPException:
+        raise
+    except (UnicodeDecodeError, csv.Error, OSError) as e:
         raise HTTPException(status_code=400, detail=f"Failed to parse CSV: {str(e)}")
 
 
@@ -1072,6 +1094,50 @@ def download_activity_log(user: dict = Depends(auth.require_role(["admin"]))):
         storage.ACTIVITY_LOG_PATH,
         filename="activity_log.txt",
         media_type="text/plain"
+    )
+
+
+@app.get("/api/admin/download/registrations-csv")
+def download_registrations_csv(user: dict = Depends(auth.require_role(["admin", "cabinet"]))):
+    """Downloads the current registration report as CSV."""
+    rows = storage.get_registrations()
+    output = io.StringIO(newline="")
+    fieldnames = list(storage.SHEET_SCHEMAS["Registrations"])
+    writer = csv.DictWriter(
+        output,
+        fieldnames=[field.lower().replace(" ", "_").replace("-", "_") for field in fieldnames],
+        extrasaction="ignore",
+    )
+    writer.writeheader()
+    writer.writerows(rows)
+    return StreamingResponse(
+        iter([output.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=registrations.csv"},
+    )
+
+
+@app.get("/api/admin/download/backup-json")
+def download_backup_json(user: dict = Depends(auth.require_role(["admin"]))):
+    """Downloads a JSON backup assembled from the authoritative file stores."""
+    backup = {
+        "records": {
+            "members": storage.get_members(),
+            "events": storage.get_events(),
+            "forms": storage.get_forms(),
+            "registrations": storage.get_registrations(),
+            "attendance": storage.get_attendance(),
+            "assignments": storage.get_assignments(),
+            "cabinet_accounts": storage.get_cabinet_accounts(),
+        },
+        "allowed_roll_numbers": sorted(auth.get_allowed_roll_numbers()),
+        "activity_log": storage.read_activity_log(limit=10000),
+        "exported_at": datetime.now().isoformat(timespec="seconds"),
+    }
+    return StreamingResponse(
+        iter([json.dumps(backup, indent=2)]),
+        media_type="application/json",
+        headers={"Content-Disposition": "attachment; filename=ddss-backup.json"},
     )
 
 

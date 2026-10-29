@@ -12,6 +12,7 @@ and FastAPI endpoints for edge cases and security controls:
 
 import os
 import io
+import shutil
 import pytest
 from PIL import Image
 from fastapi.testclient import TestClient
@@ -22,6 +23,24 @@ from backend import storage
 from backend import auth
 
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def isolated_file_storage(monkeypatch, tmp_path):
+    """Keep endpoint tests from changing the repository's authoritative files."""
+    records_copy = tmp_path / "records.xlsx"
+    shutil.copy2(storage.RECORDS_EXCEL_PATH, records_copy)
+    activity_copy = tmp_path / "activity_log.txt"
+    if storage.ACTIVITY_LOG_PATH.exists():
+        shutil.copy2(storage.ACTIVITY_LOG_PATH, activity_copy)
+    uploads_copy = tmp_path / "uploads"
+    uploads_copy.mkdir()
+
+    monkeypatch.setattr(storage, "RECORDS_EXCEL_PATH", records_copy)
+    monkeypatch.setattr(storage, "ACTIVITY_LOG_PATH", activity_copy)
+    monkeypatch.setattr(storage, "UPLOADS_DIR", uploads_copy)
+    storage.load_all_records_to_dsa()
+    yield
 
 
 # ============================================================================

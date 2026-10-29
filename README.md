@@ -24,7 +24,12 @@
   - Pure presentation layer communicating exclusively via HTTP `requests`.
   - Responsive theme with DUET Navy (`#1A365D`) and White styling, dual logos (DUET left, DDSS right, title center) on every view and sidebar.
 - **Data Storage**:
-  - `records.xlsx`: OpenPyXL-managed master workbook with 9 sheets protected by concurrency threading locks.
+  - `records.xlsx`: OpenPyXL-managed master workbook with `Members`, `Volunteers`,
+    `Attendees`, `Events`, `Forms` (registration forms), `Registrations`,
+    `Assignments` (volunteer assignments), `Attendance`, `Cabinet` (cabinet
+    accounts), `Queue`, and `Participation History` sheets protected by
+    concurrency threading locks. Queue and participation sheets are derived
+    reports rebuilt from the authoritative registration and attendance sheets.
   - `activity_log.txt`: Audit log recording every login, logout, submission, status change, and undo.
   - `allowed_roll_numbers.csv`: Enrolled student whitelist.
   - `uploads/`: Secure directory storing student ID card pictures.
@@ -64,14 +69,18 @@ The production frontend is a static HTML/CSS/JavaScript app in [`web/`](web/). D
 2. Set **Root Directory** to `web`.
 3. Set **Framework Preset** to **Other**.
 4. Leave **Build Command** blank.
-5. Set **Output Directory** to `.`.
+5. Leave **Output Directory** blank/default.
 6. Deploy.
 
 The frontend calls `https://ddss-project-etdk.vercel.app`. The backend accepts Vercel frontend origins through its `ALLOWED_ORIGINS` environment configuration and Vercel-origin CORS pattern.
 
-### Production Registration Storage Limitation
+### File Storage and Vercel Limitation
 
-The current backend stores registrations in `records.xlsx`, `activity_log.txt`, and `uploads/`. This Excel/filesystem storage is suitable for local development, but Vercel serverless deployments do not provide durable writable repository storage. If a production submission reaches the write stage without configured persistent storage, the API returns a structured `503` storage error instead of presenting it as a browser/network failure. Configure a persistent database/object-storage adapter before accepting production registrations; no cloud storage credentials are hardcoded in this repository.
+The application is completely file-based. `records.xlsx` is the authoritative workbook for structured application data, `allowed_roll_numbers.csv` is the authoritative roll-number allowlist, `activity_log.txt` contains audit/activity entries, and `uploads/` contains private ID-card images. JSON is reserved for appropriate temporary state or exports and is not used as a second authoritative database.
+
+Vercel serverless filesystem storage is temporary. New Excel, CSV, JSON, TXT, and uploaded-file changes made at runtime may be lost after a deployment, restart, or serverless instance replacement. The backend returns a structured HTTP 503 storage error when a runtime file write fails; it does not claim that Vercel filesystem writes are permanent.
+
+Authorized administrators can download the Excel records workbook, activity log, and secure ID-card archive. The backend and frontend retain the existing domains and deployment arrangement; the static frontend remains a separate Vercel project rooted at `web` with Framework Preset `Other`, a blank/default Build Command, and a blank/default Output Directory.
 
 ### Option A: One-Click Launcher (Starts Backend + Frontend Together)
 Run the automated runner script:
@@ -345,8 +354,8 @@ permanent local storage. Data written at runtime can be lost on restart,
 redeploy, service migration, or autoscaling; this includes new workbook rows,
 uploaded ID cards, updated allowed-roll CSV data, and activity-log entries.
 The files committed to GitHub are only the deployment baseline and are not a
-multi-user production database. For production persistence, migrate the
-centralized storage layer to PostgreSQL (for example via Render), Supabase, or
-another managed database/object-storage service. `DATABASE_URL` is not wired
-into the current Excel storage layer because a partial database implementation
-would risk changing existing behavior.
+multi-user production database. This project intentionally remains completely file-based and does not use an
+external database. On Vercel, serverless filesystem writes are temporary and
+may be lost after a deployment, restart, or serverless instance replacement.
+Use the authorized Excel, CSV, JSON, activity-log, and ID-card archive download
+endpoints to create backups before runtime storage is replaced.

@@ -38,6 +38,8 @@ class EventModel(BaseModel):
     description: str
     date: str  # YYYY-MM-DD
     time: str  # HH:MM
+    start_time: Optional[str] = ""
+    end_time: Optional[str] = ""
     venue: str
     status: str = "Upcoming"  # Upcoming, Ongoing, Completed, Cancelled
     created_by: str = "admin"
