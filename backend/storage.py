@@ -243,6 +243,16 @@ def _persist_blob_workbook() -> None:
         )
 
 
+def _refresh_blob_workbook() -> None:
+    """Refreshes the production read snapshot from the current Blob object."""
+    if not _BLOB_RUNTIME:
+        return
+    contents = blob_storage.read("records.xlsx")
+    if contents is not None:
+        RECORDS_EXCEL_PATH.parent.mkdir(parents=True, exist_ok=True)
+        RECORDS_EXCEL_PATH.write_bytes(contents)
+
+
 def _ensure_workbook_structure() -> None:
     """Adds required sheets/columns without removing existing workbook data."""
     with EXCEL_LOCK:
@@ -407,6 +417,7 @@ def _create_default_workbook() -> None:
 
 def _read_sheet_dicts(sheet_name: str) -> List[Dict[str, Any]]:
     """Thread-safe read of a sheet into a list of row dictionaries."""
+    _refresh_blob_workbook()
     with EXCEL_LOCK:
         try:
             wb = load_workbook(RECORDS_EXCEL_PATH, data_only=True)
