@@ -1,8 +1,8 @@
 """
 Admin Dashboard View for Streamlit Frontend.
-Provides full administrative control: Analytics charts, Form management,
-All Data CRUD with Handcrafted DSA Search & Sort, ID card viewing,
-Cabinet accounts management, Allowed roll numbers CSV upload,
+Provides full administrative control: analytics charts, form management,
+all data CRUD with handcrafted DSA search and sorting, ID card viewing,
+cabinet account management, allowed roll numbers CSV upload,
 Stack LIFO Undo, and Download Center.
 """
 
@@ -134,7 +134,7 @@ def render_admin_dashboard():
             ev_list = ev_res.json() if ev_res.status_code == 200 else []
 
             if not ev_list:
-                st.warning("Please create an Event first before creating a Form.")
+                st.warning("Please create an event before creating a form.")
             else:
                 ev_map = {f"{e.get('event_id')} - {e.get('title')}": e for e in ev_list}
                 with st.form("create_form_form"):
@@ -375,7 +375,7 @@ def render_admin_dashboard():
                 st.markdown("##### 🔗 Member Participation History (Handcrafted Linked List)")
                 rolls = [m.get("roll_no") for m in records_to_display if m.get("roll_no")]
                 if rolls:
-                    inspect_roll = st.selectbox("Select Member Roll No:", rolls, key="hist_roll_sel")
+                    inspect_roll = st.selectbox("Select Member Roll Number:", rolls, key="hist_roll_sel")
                     hist_res = requests.get(f"{BACKEND_URL}/api/members/{inspect_roll}/history", headers=headers, timeout=5)
                     if hist_res.status_code == 200:
                         h_data = hist_res.json()
@@ -474,24 +474,24 @@ def render_admin_dashboard():
         rolls_resp = requests.get(f"{BACKEND_URL}/api/admin/allowed-rolls", headers=headers, timeout=5)
         if rolls_resp.status_code == 200:
             roll_data = rolls_resp.json()
-            st.write(f"Total Enrolled Students Whitelisted: **{roll_data.get('count')}**")
+            st.write(f"Total Enrolled Students: **{roll_data.get('count')}**")
 
             # Upload CSV
             st.markdown("##### 📤 Upload New Allowed Roll Numbers CSV")
-            st.caption("Upload a CSV file containing roll numbers (e.g. 25F-DS-052) to update the university whitelist.")
+            st.caption("Upload a CSV file containing roll numbers (e.g. 25F-DS-052) to update the allowed roll numbers.")
             uploaded_csv = st.file_uploader("Select CSV file", type=["csv"], key="roll_csv_uploader")
-            if uploaded_csv and st.button("Update Allowed Roll Numbers Whitelist"):
+            if uploaded_csv and st.button("Update Allowed Roll Numbers"):
                 csv_files = {"file": (uploaded_csv.name, uploaded_csv.getvalue(), "text/csv")}
                 up_roll_res = requests.post(f"{BACKEND_URL}/api/admin/upload-allowed-rolls", files=csv_files, headers=headers, timeout=5)
                 if up_roll_res.status_code == 200:
-                    st.success(up_roll_res.json().get("message", "Updated whitelist!"))
+                    st.success(up_roll_res.json().get("message", "Allowed roll numbers updated."))
                     st.rerun()
                 else:
                     st.error(up_roll_res.text)
 
-            # Display whitelisted rolls in compact columns
+            # Display allowed roll numbers in compact columns
             rolls_list = roll_data.get("allowed_roll_numbers", [])
-            with st.expander("👁️ View All Whitelisted Roll Numbers", expanded=False):
+            with st.expander("👁️ View All Allowed Roll Numbers", expanded=False):
                 st.dataframe(pd.DataFrame({"Roll Number": rolls_list}), use_container_width=True)
 
     # =========================================================================
@@ -552,7 +552,7 @@ def render_admin_dashboard():
                     if len(parts) >= 4:
                         log_entries.append({
                             "Timestamp": parts[0],
-                            "Actor / Roll No": parts[1],
+                            "Actor / Roll Number": parts[1],
                             "Action Type": parts[2],
                             "Details": " | ".join(parts[3:])
                         })

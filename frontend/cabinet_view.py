@@ -33,7 +33,7 @@ def render_cabinet_dashboard():
                     </div>
                 </div>
                 <div style="text-align: right; font-size: 13px; color: #64748B;">
-                    Society Cabinet Session: 2026<br>Dawood University of Engg & Tech
+                    Society Cabinet Session: 2026<br>Dawood University of Engineering and Technology
                 </div>
             </div>
         </div>
@@ -79,17 +79,17 @@ def render_cabinet_dashboard():
                 q_items = q_data.get("items", [])
 
                 col_stat1, col_stat2 = st.columns([1, 3])
-                col_stat1.metric("Items In Queue", q_size)
+                col_stat1.metric("Items in Queue", q_size)
 
                 if q_size > 0:
                     next_item = q_items[0]
                     with st.expander(f"⭐ Next in Queue: {next_item.get('candidate_name')} ({next_item.get('roll_no')})", expanded=True):
                         kc1, kc2 = st.columns(2)
                         with kc1:
-                            st.write(f"**Ref ID:** `{next_item.get('submission_id')}`")
+                            st.write(f"**Reference ID:** `{next_item.get('submission_id')}`")
                             st.write(f"**Event:** {next_item.get('event_title')}")
                             st.write(f"**Candidate:** {next_item.get('candidate_name')}")
-                            st.write(f"**Roll No:** `{next_item.get('roll_no')}`")
+                            st.write(f"**Roll Number:** `{next_item.get('roll_no')}`")
                             st.write(f"**Department:** {next_item.get('department')}")
                             st.write(f"**Phone:** {next_item.get('phone_no')}")
                             st.write(f"**Submitted At:** {next_item.get('submitted_at')}")
@@ -347,7 +347,7 @@ def render_cabinet_dashboard():
             with as_col1:
                 as_ev_str = st.selectbox("Event:", list(event_map.keys()) if events else ["No events"], key="asg_ev_sel")
                 as_ev_id = event_map.get(as_ev_str, "")
-                as_roll = st.text_input("Volunteer Roll No *", placeholder="25F-DS-001").strip().upper()
+                as_roll = st.text_input("Volunteer Roll Number *", placeholder="25F-DS-001").strip().upper()
             with as_col2:
                 as_task = st.text_area("Task Description *", placeholder="Stage lighting, speaker escort, mic handling, attendee check-in")
 

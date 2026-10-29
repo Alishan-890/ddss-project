@@ -1107,13 +1107,13 @@ async def upload_allowed_rolls(
 
         auth.save_allowed_roll_numbers(new_rolls)
         storage.log_activity(user.get("username"), "UPLOAD_ALLOWED_ROLLS", f"Updated allowed roll list with {len(new_rolls)} students.")
-        return {"success": True, "count": len(new_rolls), "message": f"Successfully updated allowed roll list with {len(new_rolls)} entries."}
+        return {"success": True, "count": len(new_rolls), "message": f"Allowed roll numbers updated successfully with {len(new_rolls)} entries."}
     except RuntimeError as e:
         raise HTTPException(status_code=503, detail=str(e)) from e
     except HTTPException:
         raise
     except (UnicodeDecodeError, csv.Error, OSError) as e:
-        raise HTTPException(status_code=400, detail=f"Failed to parse CSV: {str(e)}")
+        raise HTTPException(status_code=400, detail=f"Could not parse the CSV file: {str(e)}")
 
 
 # ============================================================================

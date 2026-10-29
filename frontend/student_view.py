@@ -61,7 +61,7 @@ def render_student_portal():
     with col1:
         st.markdown(f"#### 🎯 {selected_form.get('event_title')}")
         st.markdown(f"**Form Type:** `{selected_form.get('form_type')}`")
-        st.markdown(f"**Details:** {selected_form.get('description')}")
+        st.markdown(f"**Description:** {selected_form.get('description')}")
         if selected_form.get("open_time") or selected_form.get("close_time"):
             st.caption(
                 f"Schedule: 🕒 Opens: {_display_datetime(selected_form.get('open_time'), 'Immediately')} | "
@@ -175,6 +175,6 @@ def render_student_portal():
                     )
                 else:
                     detail = api_resp.json().get("detail", api_resp.text)
-                    st.error(f"❌ Submission Rejected: {detail}")
+                    st.error(f"❌ Submission rejected: {detail}")
             except Exception as e:
                 st.error(f"❌ Error communicating with backend: {str(e)}")

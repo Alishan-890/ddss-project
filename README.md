@@ -10,7 +10,7 @@
 **DDSS** is an enterprise-grade university registration and management platform built specifically for the **Department of Data Science at DUET**. It provides an end-to-end workflow for:
 1. **Student Registration**: DUET Data Science students can register as **Event Volunteers (Form 1)** or **Event Attendees (Form 2)**.
 2. **Executive Cabinet Operations**: 9 executive cabinet members process applications in **First-In, First-Out (FIFO) queue order**, mark attendance, assign tasks, and export reports.
-3. **Administrative Control**: Full system authority, dynamic form scheduling, file-based record management, whitelisted roll number upload, audit logging, and **LIFO Stack Undo**.
+3. **Administrative Control**: Full system authority, dynamic form scheduling, file-based record management, allowed roll-number uploads, audit logging, and **LIFO Stack Undo**.
 4. **Data Structures & Algorithms (DSA) Practical Implementation**: Handcrafted implementations of **Singly Linked Lists**, **Sorted Arrays**, **Queues**, **Stacks**, **Member Participation History Linked Lists**, **Linear & Binary Search**, and **Bubble, Insertion, Merge, & Quick Sorts**.
 
 ---
@@ -31,7 +31,7 @@
     concurrency threading locks. Queue and participation sheets are derived
     reports rebuilt from the authoritative registration and attendance sheets.
   - `activity_log.txt`: Audit log recording every login, logout, submission, status change, and undo.
-  - `allowed_roll_numbers.csv`: Enrolled student whitelist.
+  - `allowed_roll_numbers.csv`: Enrolled student roll-number list.
   - `uploads/`: Secure directory storing student ID card pictures.
 
 ---
@@ -138,7 +138,7 @@ Passwords are stored securely hashed using **PBKDF2 HMAC SHA-256** with 100,000 
 
 ---
 
-## 🎓 Test Data & Whitelisted Roll Numbers
+## 🎓 Test Data & Allowed Roll Numbers
 
 Only enrolled students from the **Department of Data Science** matching regex `^\d{2}F-DS-\d{2,3}$` and listed in `allowed_roll_numbers.csv` may submit registration forms.
 
@@ -168,7 +168,7 @@ Only enrolled students from the **Department of Data Science** matching regex `^
 - **Real-Time Availability Engine**: Checks manual open/close toggles, datetime deadlines (`open_time` & `close_time`), and maximum seat capacities. Displays clear badges (`OPEN`, `CLOSED`, `REGISTRATIONS FULL`).
 - **Client & Server-side Validation**:
   - Name: Letters and spaces only, 3 to 60 characters.
-  - Roll Number: Format validation, whitelist check, and **duplicate submission prevention**.
+  - Roll Number: Format validation, allowed-list check, and **duplicate submission prevention**.
   - Pakistani Mobile Number: Format like `03XXXXXXXXX` or `+923XXXXXXXXX`.
   - ID Card Image: Mandatory, maximum size 500 KB (512,000 bytes), verified as a real image via Pillow.
 - **Submission Confirmation**: Generates a unique tracking reference number (e.g. `VOL-20261024-XXXX`).
@@ -192,7 +192,7 @@ Only enrolled students from the **Department of Data Science** matching regex `^
 - **Form Management**: Create forms, set dates and seat caps, toggle open/close with one click, or delete forms.
 - **Master Data Management**: Live searching and sorting on all 9 sheets. Inspect student ID card photos privately.
 - **Executive Cabinet Management**: Add positions, edit member names and titles, deactivate accounts, or reset passwords.
-- **Whitelist Upload**: Upload fresh CSV files to update enrolled Data Science student roll numbers.
+- **Allowed Roll Numbers Upload**: Upload fresh CSV files to update enrolled Data Science student roll numbers.
 - **LIFO Stack Undo**: Revert accidental deletions, edits, or status changes with one click.
 - **Audit & Export Center**: Inspect `activity_log.txt` live; download `records.xlsx`, `ddss_id_cards.zip`, and audit logs.
 
@@ -227,7 +227,7 @@ pytest tests/test_dsa.py -v
 8. `test_api_form_closed`: Rejection of submissions to closed forms.
 9. `test_api_file_larger_than_500kb`: Rejection of images exceeding 500 KB.
 10. `test_api_wrong_file_type`: Rejection of corrupted files and non-image extensions.
-11. `test_api_invalid_roll_number`: Rejection of invalid syntax and non-whitelisted students.
+11. `test_api_invalid_roll_number`: Rejection of invalid syntax and unauthorized students.
 12. `test_api_duplicate_submission`: Rejection of repeat submissions to the same form.
 13. `test_cabinet_trying_admin_only_action`: Enforces $403\text{ Forbidden}$ when cabinet members attempt admin routes.
 

@@ -217,7 +217,7 @@ def render_sidebar():
                 """,
                 unsafe_allow_html=True
             )
-            if st.button("🚪 Sign Out / Logout", use_container_width=True, key="sidebar_logout_btn"):
+            if st.button("🚪 Log Out", use_container_width=True, key="sidebar_logout_btn"):
                 # Call backend logout
                 try:
                     import requests
