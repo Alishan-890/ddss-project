@@ -61,11 +61,11 @@ SHEET_SCHEMAS = {
     ],
     "Volunteers": [
         "Submission ID", "Form ID", "Event Title", "Candidate Name", "Roll No",
-        "Phone No", "Department", "ID Card File", "Submitted At", "Status", "Reviewed By"
+        "Phone No", "Department", "University Email", "ID Card File", "Submitted At", "Status", "Reviewed By"
     ],
     "Attendees": [
         "Submission ID", "Form ID", "Event Title", "Candidate Name", "Roll No",
-        "Phone No", "Department", "ID Card File", "Submitted At", "Status", "Reviewed By"
+        "Phone No", "Department", "University Email", "ID Card File", "Submitted At", "Status", "Reviewed By"
     ],
     "Events": [
         "Event ID", "Title", "Description", "Date", "Time", "Start Time",
@@ -77,7 +77,7 @@ SHEET_SCHEMAS = {
     ],
     "Registrations": [
         "Registration ID", "Form ID", "Form Type", "Event Title", "Candidate Name",
-        "Roll No", "Phone No", "Department", "ID Card File", "Submitted At",
+        "Roll No", "Phone No", "Department", "University Email", "ID Card File", "Submitted At",
         "Status", "Reviewed By"
     ],
     "Attendance": [
@@ -368,11 +368,11 @@ def _create_default_workbook() -> None:
 
     # 6. Add 5 Sample Volunteers
     sample_volunteers = [
-        ("VOL-001", "FORM-001", "Data Science Bootcamp 2026", "Muhammad Ahmed", "25F-DS-001", "03009988771", "Data Science", "sample_idcard.png", "2026-10-20 10:15:00", "Approved", "president"),
-        ("VOL-002", "FORM-001", "Data Science Bootcamp 2026", "Sana Javed", "25F-DS-002", "03009988772", "Data Science", "sample_idcard.png", "2026-10-21 11:20:00", "Approved", "eventmgr"),
-        ("VOL-003", "FORM-001", "Data Science Bootcamp 2026", "Ali Raza", "25F-DS-003", "03009988773", "Data Science", "sample_idcard.png", "2026-10-22 14:05:00", "Pending", "Unassigned"),
-        ("VOL-004", "FORM-001", "Data Science Bootcamp 2026", "Hira Khan", "25F-DS-004", "03009988774", "Data Science", "sample_idcard.png", "2026-10-23 09:30:00", "Pending", "Unassigned"),
-        ("VOL-005", "FORM-001", "Data Science Bootcamp 2026", "Zubair Siddiqui", "25F-DS-005", "03009988775", "Data Science", "sample_idcard.png", "2026-10-23 16:45:00", "Rejected", "dischead")
+        ("VOL-001", "FORM-001", "Data Science Bootcamp 2026", "Muhammad Ahmed", "25F-DS-001", "03009988771", "Data Science", "", "sample_idcard.png", "2026-10-20 10:15:00", "Approved", "president"),
+        ("VOL-002", "FORM-001", "Data Science Bootcamp 2026", "Sana Javed", "25F-DS-002", "03009988772", "Data Science", "", "sample_idcard.png", "2026-10-21 11:20:00", "Approved", "eventmgr"),
+        ("VOL-003", "FORM-001", "Data Science Bootcamp 2026", "Ali Raza", "25F-DS-003", "03009988773", "Data Science", "", "sample_idcard.png", "2026-10-22 14:05:00", "Pending", "Unassigned"),
+        ("VOL-004", "FORM-001", "Data Science Bootcamp 2026", "Hira Khan", "25F-DS-004", "03009988774", "Data Science", "", "sample_idcard.png", "2026-10-23 09:30:00", "Pending", "Unassigned"),
+        ("VOL-005", "FORM-001", "Data Science Bootcamp 2026", "Zubair Siddiqui", "25F-DS-005", "03009988775", "Data Science", "", "sample_idcard.png", "2026-10-23 16:45:00", "Rejected", "dischead")
     ]
     ws_vol = wb["Volunteers"]
     for v in sample_volunteers:
@@ -380,8 +380,8 @@ def _create_default_workbook() -> None:
 
     # 7. Add Sample Attendees
     sample_attendees = [
-        ("ATT-001", "FORM-002", "DUET AI & Data Summit", "Mahnoor Aslam", "25F-DS-006", "03009988776", "Data Science", "sample_idcard.png", "2026-10-21 15:30:00", "Approved", "vp"),
-        ("ATT-002", "FORM-002", "DUET AI & Data Summit", "Taha Sheikh", "25F-DS-007", "03009988777", "Data Science", "sample_idcard.png", "2026-10-22 16:00:00", "Pending", "Unassigned")
+        ("ATT-001", "FORM-002", "DUET AI & Data Summit", "Mahnoor Aslam", "25F-DS-006", "03009988776", "Data Science", "", "sample_idcard.png", "2026-10-21 15:30:00", "Approved", "vp"),
+        ("ATT-002", "FORM-002", "DUET AI & Data Summit", "Taha Sheikh", "25F-DS-007", "03009988777", "Data Science", "", "sample_idcard.png", "2026-10-22 16:00:00", "Pending", "Unassigned")
     ]
     ws_att = wb["Attendees"]
     for a in sample_attendees:
@@ -390,9 +390,9 @@ def _create_default_workbook() -> None:
     # 8. Registrations sheet (combined view)
     ws_reg = wb["Registrations"]
     for v in sample_volunteers:
-        ws_reg.append([v[0], v[1], "Volunteer", v[2], v[3], v[4], v[5], v[6], v[8], v[9], v[10]])
+        ws_reg.append([v[0], v[1], "Volunteer", v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], v[10], v[11]])
     for a in sample_attendees:
-        ws_reg.append([a[0], a[1], "Attendee", a[2], a[3], a[4], a[5], a[6], a[8], a[9], a[10]])
+        ws_reg.append([a[0], a[1], "Attendee", a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10], a[11]])
 
     # 9. Attendance sheet
     ws_attendance = wb["Attendance"]
@@ -904,6 +904,7 @@ def add_submission(submission: Dict[str, Any], form_type: str) -> Tuple[bool, st
         "roll_no": submission.get("roll_no"),
         "phone_no": submission.get("phone_no"),
         "department": submission.get("department"),
+        "university_email": submission.get("university_email", ""),
         "id_card_file": submission.get("id_card_file"),
         "submitted_at": submission.get("submitted_at"),
         "status": submission.get("status", "Pending"),
@@ -925,6 +926,60 @@ def add_submission(submission: Dict[str, Any], form_type: str) -> Tuple[bool, st
         f"Form {submission.get('form_id')} submitted with Ref: {submission.get('submission_id')}"
     )
     return True, "Submission recorded successfully."
+
+
+def clear_event_registrations(event_id: str, actor: str = "admin") -> Tuple[bool, str]:
+    """Removes only registrations attached to forms belonging to one event."""
+    target_event_id = event_id.strip().lower()
+    form_ids = {
+        str(form.get("form_id", "")).strip().lower()
+        for form in get_forms()
+        if str(form.get("event_id", "")).strip().lower() == target_event_id
+    }
+    if not form_ids:
+        return False, "Event not found."
+
+    registrations = get_registrations()
+    removed_ids = {
+        str(record.get("registration_id", "")).strip()
+        for record in registrations
+        if str(record.get("form_id", "")).strip().lower() in form_ids
+    }
+    if not removed_ids:
+        return True, "No registrations found for the selected event."
+
+    for sheet_name, linked_list in (("Volunteers", volunteers_ll), ("Attendees", attendees_ll)):
+        remaining = [
+            record for record in linked_list.traverse()
+            if str(record.get("submission_id", "")).strip() not in removed_ids
+        ]
+        ok, message = _write_sheet_dicts(sheet_name, remaining)
+        if not ok:
+            return False, message
+
+    remaining_registrations = [
+        record for record in registrations
+        if str(record.get("registration_id", "")).strip() not in removed_ids
+    ]
+    ok, message = _write_sheet_dicts("Registrations", remaining_registrations)
+    if not ok:
+        return False, message
+
+    for linked_list in (volunteers_ll, attendees_ll):
+        for submission_id in removed_ids:
+            linked_list.delete_by_id(submission_id, id_key="submission_id")
+    for item in list(submissions_queue.to_list()):
+        if str(item.get("submission_id", "")).strip() in removed_ids:
+            submissions_queue.remove_by_id(item.get("submission_id", ""), id_key="submission_id")
+
+    for record in registrations:
+        if str(record.get("registration_id", "")).strip() in removed_ids:
+            try:
+                delete_upload(record.get("id_card_file", ""))
+            except OSError:
+                pass
+    log_activity(actor, "CLEAR_EVENT_REGISTRATIONS", f"Cleared registrations for event {event_id}")
+    return True, f"Cleared {len(removed_ids)} registration(s) for the selected event."
 
 
 def update_submission_status(

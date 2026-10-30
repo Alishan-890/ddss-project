@@ -258,6 +258,7 @@ def test_api_form_closed():
         "form_id": "FORM-003",  # FORM-003 is created as Closed
         "candidate_name": "Test Candidate",
         "roll_no": "25F-DS-052",
+        "university_email": "25f-ds-052@students.duet.edu.pk",
         "phone_no": "03001234567",
         "department": "Data Science"
     }
@@ -267,7 +268,7 @@ def test_api_form_closed():
 
 
 def test_api_file_larger_than_500kb():
-    """Verify backend rejects file exceeding 500 KB limit (512,000 bytes)."""
+    """Verify backend rejects a file exceeding the 80 KB limit."""
     # Create 550 KB file
     large_bytes = b"0" * 563200
     files = {"id_card_picture": ("large.png", large_bytes, "image/png")}
@@ -275,13 +276,14 @@ def test_api_file_larger_than_500kb():
         "form_id": "FORM-001",
         "candidate_name": "Large File Candidate",
         "roll_no": "25F-DS-076",
+        "university_email": "25f-ds-076@students.duet.edu.pk",
         "phone_no": "03001234567",
         "department": "Data Science"
     }
     resp = client.post("/api/public/submit", data=data, files=files)
     assert resp.status_code == 400
     detail = resp.json().get("detail", "").lower()
-    assert "too large" in detail or "500 kb" in detail
+    assert "must not exceed 80 kb" in detail
 
 
 def test_api_wrong_file_type():
@@ -292,6 +294,7 @@ def test_api_wrong_file_type():
         "form_id": "FORM-001",
         "candidate_name": "Fake Image Candidate",
         "roll_no": "25F-DS-085",
+        "university_email": "25f-ds-085@students.duet.edu.pk",
         "phone_no": "03001234567",
         "department": "Data Science"
     }
@@ -301,15 +304,16 @@ def test_api_wrong_file_type():
 
 
 def test_api_invalid_roll_number():
-    """Verify backend rejects invalid roll formats and unlisted students."""
+    """Verify backend rejects malformed rolls and accepts non-DS rolls."""
     img_data = _create_dummy_image(2000, "PNG")
 
-    # 1. Invalid Format (CS instead of DS)
+    # 1. Invalid format
     files = {"id_card_picture": ("id.png", img_data, "image/png")}
     data_bad_format = {
         "form_id": "FORM-001",
         "candidate_name": "CS Student",
-        "roll_no": "25F-CS-052",
+        "roll_no": "25F-052",
+        "university_email": "25f-052@students.duet.edu.pk",
         "phone_no": "03001234567",
         "department": "Computer Science"
     }
@@ -317,18 +321,18 @@ def test_api_invalid_roll_number():
     assert resp1.status_code == 400
     assert "Invalid roll number format" in resp1.json().get("detail", "")
 
-    # 2. Well-formatted DS roll number but NOT in allowed whitelist (e.g. 25F-DS-999)
+    # 2. Well-formatted non-DS roll numbers are accepted.
     files2 = {"id_card_picture": ("id.png", img_data, "image/png")}
     data_unlisted = {
         "form_id": "FORM-001",
         "candidate_name": "Unlisted Student",
-        "roll_no": "25F-DS-999",
+        "roll_no": "25F-CS-999",
+        "university_email": "25f-cs-999@students.duet.edu.pk",
         "phone_no": "03001234567",
         "department": "Data Science"
     }
     resp2 = client.post("/api/public/submit", data=data_unlisted, files=files2)
-    assert resp2.status_code == 400
-    assert "not in the allowed university Data Science student list" in resp2.json().get("detail", "")
+    assert resp2.status_code == 200
 
 
 def test_api_duplicate_submission():
@@ -348,6 +352,7 @@ def test_api_duplicate_submission():
         "form_id": "FORM-001",
         "candidate_name": "Duplicate Tester",
         "roll_no": roll,
+        "university_email": f"{roll.lower()}@students.duet.edu.pk",
         "phone_no": "03001234567",
         "department": "Data Science"
     }
@@ -362,7 +367,7 @@ def test_api_duplicate_submission():
     resp2 = client.post("/api/public/submit", data=data, files=files2)
     assert resp2.status_code == 400
     assert resp2.json().get("detail") == (
-        "An application for this roll number has already been submitted for the selected form."
+        "This roll number is already registered for the selected event."
     )
 
 

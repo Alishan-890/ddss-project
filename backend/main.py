@@ -11,6 +11,7 @@ import json
 import time
 import uuid
 import csv
+import re
 from datetime import datetime
 from typing import Optional, List, Dict, Any
 
@@ -20,6 +21,7 @@ from fastapi import (
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 from PIL import Image
+from openpyxl import Workbook
 
 from backend import auth
 from backend import storage
@@ -257,6 +259,7 @@ async def submit_student_form(
     roll_no: str = Form(...),
     phone_no: str = Form(...),
     department: str = Form(...),
+    university_email: str = Form(...),
     id_card_picture: UploadFile = File(...)
 ):
     """
@@ -265,15 +268,7 @@ async def submit_student_form(
     Enforces form open state, duplicate submission checks, and image constraints.
     """
     # 1. Fetch form
-    allowed_departments = {
-        "Data Science",
-        "Computer Science",
-        "Software Engineering",
-        "Artificial Intelligence",
-        "Cyber Security",
-        "Telecommunication",
-    }
-    if department.strip() not in allowed_departments:
+    if not department.strip():
         raise HTTPException(status_code=400, detail="Invalid department.")
 
     forms = storage.get_forms()
@@ -292,41 +287,62 @@ async def submit_student_form(
         storage.log_activity(roll_no, "REJECTED_SUBMISSION_FORM_CLOSED", f"Submission to form {form_id} rejected: {reason}")
         raise HTTPException(status_code=400, detail=f"Form is closed for submissions: {reason}")
 
-    # 3. Validate Roll Number format and allowed list
+    # 3. Validate the complete roll number format.
     clean_roll = roll_no.strip().upper()
     is_valid_roll, roll_err = auth.is_roll_number_allowed(clean_roll)
     if not is_valid_roll:
         storage.log_activity(clean_roll, "REJECTED_SUBMISSION_INVALID_ROLL", roll_err)
         raise HTTPException(status_code=400, detail=roll_err)
 
-    # 4. Check Duplicate Submission for this form
+    # 4. Check duplicate roll numbers within the selected event.
     all_regs = storage.get_registrations()
+    event_id = str(target_form.get("event_id", "")).strip().lower()
+    event_form_ids = {
+        str(form.get("form_id", "")).strip().lower()
+        for form in forms
+        if str(form.get("event_id", "")).strip().lower() == event_id
+    }
     for r in all_regs:
-        if (r.get("form_id", "").strip().lower() == form_id.strip().lower() and
+        if (r.get("form_id", "").strip().lower() in event_form_ids and
                 r.get("roll_no", "").strip().upper() == clean_roll):
-            err_msg = "An application for this roll number has already been submitted for the selected form."
+            err_msg = "This roll number is already registered for the selected event."
             storage.log_activity(clean_roll, "REJECTED_SUBMISSION_DUPLICATE", err_msg)
             raise HTTPException(status_code=400, detail=err_msg)
 
-    # 5. Validate Name
+    # 5. Validate the university email and its roll-number match.
+    clean_email = university_email.strip().lower()
+    expected_email = f"{clean_roll.lower()}@students.duet.edu.pk"
+    if not clean_email.endswith("@students.duet.edu.pk"):
+        raise HTTPException(
+            status_code=400,
+            detail="Please enter a valid DUET student email ending with @students.duet.edu.pk.",
+        )
+    if clean_email != expected_email:
+        raise HTTPException(
+            status_code=400,
+            detail="University Email must match the entered Roll Number.",
+        )
+    if any(str(record.get("university_email", "")).strip().lower() == clean_email for record in all_regs):
+        raise HTTPException(status_code=400, detail="This University Email is already registered.")
+
+    # 6. Validate Name
     candidate_name = auth.normalize_candidate_name(candidate_name)
     is_valid_name, name_err = auth.validate_candidate_name(candidate_name)
     if not is_valid_name:
         raise HTTPException(status_code=400, detail=name_err)
 
-    # 6. Validate Phone
+    # 7. Validate Phone
     is_valid_phone, phone_err = auth.validate_phone_number(phone_no)
     if not is_valid_phone:
         raise HTTPException(status_code=400, detail=phone_err)
 
-    # 7. Validate ID Card Image (Size & Pillow real format)
-    # 500 KB = 512,000 bytes
-    MAX_SIZE = 512000
+    # 8. Validate ID Card Image (Size & Pillow real format)
+    MAX_SIZE = 80 * 1024
     file_bytes = await id_card_picture.read()
     if len(file_bytes) > MAX_SIZE:
         raise HTTPException(
             status_code=400,
-            detail=f"Uploaded image is too large ({len(file_bytes)} bytes). Maximum allowed size is 500 KB (512,000 bytes)."
+            detail="Student ID Card image must not exceed 80 KB."
         )
 
     try:
@@ -346,7 +362,7 @@ async def submit_student_form(
             detail=f"The uploaded file is not a valid or readable image: {str(e)}"
         )
 
-    # 8. Save ID Card Image to uploads/<form_id>/<uuid>.<ext>
+    # 9. Save ID Card Image to uploads/<form_id>/<uuid>.<ext>
     ext = "png" if img_format == "PNG" else "jpg"
     filename = f"{uuid.uuid4().hex}.{ext}"
     upload_reference = f"{form_id}/{filename}"
@@ -368,7 +384,7 @@ async def submit_student_form(
             detail="Submission could not be saved because persistent file storage is temporarily unavailable. Please try again later.",
         ) from exc
 
-    # 9. Create Submission Record
+    # 10. Create Submission Record
     form_type = target_form.get("form_type", "Attendee")
     prefix = "VOL" if form_type.lower() == "volunteer" else "ATT"
     ref_id = f"{prefix}-{datetime.now().strftime('%Y%m%d')}-{uuid.uuid4().hex[:5].upper()}"
@@ -382,6 +398,7 @@ async def submit_student_form(
         "roll_no": clean_roll,
         "phone_no": phone_no.strip(),
         "department": department.strip(),
+        "university_email": clean_email,
         "id_card_file": upload_reference,
         "submitted_at": now_str,
         "status": "Pending",
@@ -421,6 +438,7 @@ async def submit_student_form(
         "event_title": target_form.get("event_title"),
         "candidate_name": candidate_name,
         "roll_no": clean_roll,
+        "university_email": clean_email,
         "message": f"Application submitted successfully! Your reference ID is {ref_id}."
     }
 
@@ -1175,6 +1193,69 @@ def download_registrations_csv(user: dict = Depends(auth.require_role(["admin", 
         media_type="text/csv",
         headers={"Content-Disposition": "attachment; filename=registrations.csv"},
     )
+
+
+@app.get("/api/admin/download/event-registrations")
+def download_event_registrations_excel(
+    event_id: str,
+    user: dict = Depends(auth.require_role(["admin"])),
+):
+    """Generates an Excel workbook containing registrations for one event only."""
+    events = storage.get_events()
+    event = next(
+        (item for item in events if str(item.get("event_id", "")).strip().lower() == event_id.strip().lower()),
+        None,
+    )
+    if not event:
+        raise HTTPException(status_code=404, detail="Event not found.")
+
+    forms = storage.get_forms()
+    form_ids = {
+        str(form.get("form_id", "")).strip().lower()
+        for form in forms
+        if str(form.get("event_id", "")).strip().lower() == event_id.strip().lower()
+    }
+    registrations = [
+        record for record in storage.get_registrations()
+        if str(record.get("form_id", "")).strip().lower() in form_ids
+    ]
+
+    workbook = Workbook()
+    worksheet = workbook.active
+    worksheet.title = "Registrations"
+    headers = ["Event ID"] + list(storage.SHEET_SCHEMAS["Registrations"])
+    worksheet.append(headers)
+    for record in registrations:
+        worksheet.append([
+            event.get("event_id", ""),
+            *[
+                record.get(header.lower().replace(" ", "_").replace("-", "_"), "")
+                for header in storage.SHEET_SCHEMAS["Registrations"]
+            ],
+        ])
+
+    output = io.BytesIO()
+    workbook.save(output)
+    output.seek(0)
+    safe_title = re.sub(r"[^A-Za-z0-9._-]+", "_", str(event.get("title", "Event")).strip()).strip("_")
+    filename = f"{safe_title or 'Event'}_Registrations_{datetime.now().strftime('%Y-%m-%d')}.xlsx"
+    return StreamingResponse(
+        output,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@app.delete("/api/admin/registrations/event/{event_id}")
+def clear_event_registrations(
+    event_id: str,
+    user: dict = Depends(auth.require_role(["admin"])),
+):
+    """Clears registrations only for the selected event after a successful export."""
+    ok, message = storage.clear_event_registrations(event_id, actor=user.get("username", "admin"))
+    if not ok:
+        raise HTTPException(status_code=400, detail=message)
+    return {"success": True, "message": message}
 
 
 @app.get("/api/admin/download/backup-json")

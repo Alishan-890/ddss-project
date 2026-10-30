@@ -14,7 +14,7 @@ from typing import Any, Dict, Optional, Set, Tuple
 
 from fastapi import Header, HTTPException, status
 
-ROLL_PATTERN = re.compile(r"^\d{2}F-DS-\d{2,3}$")
+ROLL_PATTERN = re.compile(r"^\d{2}F-[A-Z]{2,6}-\d{2,3}$")
 PAK_PHONE_PATTERN = re.compile(r"^(\+923\d{9}|03\d{9})$")
 NAME_PATTERN = re.compile(r"^[A-Za-z\s'-]{3,60}$")
 
@@ -115,7 +115,7 @@ def require_role(allowed_roles: list[str]):
 
 
 def valid_roll_no(roll: str) -> bool:
-    """Validates the standard DUET Data Science roll number format."""
+    """Validates the standard batch-department-individual roll number format."""
     return bool(roll and ROLL_PATTERN.fullmatch(roll.strip().upper()))
 
 
@@ -180,17 +180,12 @@ def save_allowed_roll_numbers(roll_list: list[str]) -> None:
 
 
 def is_roll_number_allowed(roll: str) -> Tuple[bool, str]:
-    """Checks that a roll number is valid and present in the allowed list."""
+    """Checks the roll number format without restricting departments or allowlists."""
     clean_roll = roll.strip().upper()
     if not valid_roll_no(clean_roll):
         return False, (
             f"Invalid roll number format: '{roll}'. "
-            "Expected format like 25F-DS-052 (Data Science only)."
-        )
-    if clean_roll not in get_allowed_roll_numbers():
-        return False, (
-            f"Roll number '{clean_roll}' is not in the allowed university "
-            "Data Science student list."
+            "Expected format like 25F-DS-052."
         )
     return True, ""
 

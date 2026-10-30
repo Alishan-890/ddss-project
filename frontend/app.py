@@ -12,7 +12,6 @@ from frontend.config import BACKEND_URL
 from frontend.ui_components import apply_custom_theme, render_header, render_sidebar
 from frontend.student_view import render_student_portal
 from frontend.admin_view import render_admin_dashboard
-from frontend.cabinet_view import render_cabinet_dashboard
 
 st.set_page_config(
     page_title="DDSS - Dawood Data Science Society",
@@ -37,14 +36,14 @@ user = st.session_state.get("user")
 
 if not user:
     # Public Mode: Student Portal & Login Tabs
-    portal_tab, login_tab = st.tabs(["📋 Student Registration Portal", "🔐 Cabinet & Admin Login"])
+    portal_tab, login_tab = st.tabs(["📋 Student Registration Portal", "🔐 Admin Login"])
 
     with portal_tab:
         render_student_portal()
 
     with login_tab:
         st.subheader("🔐 Dawood Data Science Society - Portal Sign In")
-        st.caption("Authorized access for Society Admin and Cabinet Executive Members.")
+        st.caption("Authorized access for Society Admin.")
 
         with st.form("login_form"):
             username = st.text_input("Username", placeholder="e.g. admin or president").strip().lower()
@@ -60,10 +59,13 @@ if not user:
                     res = requests.post(f"{BACKEND_URL}/api/auth/login", json=payload, timeout=5)
                     if res.status_code == 200:
                         login_data = res.json()
-                        st.session_state["token"] = login_data.get("token")
-                        st.session_state["user"] = login_data
-                        st.success(f"Welcome back, {login_data.get('full_name')}!")
-                        st.rerun()
+                        if login_data.get("role") != "admin":
+                            st.error("Invalid username or password.")
+                        else:
+                            st.session_state["token"] = login_data.get("token")
+                            st.session_state["user"] = login_data
+                            st.success(f"Welcome back, {login_data.get('full_name')}!")
+                            st.rerun()
                     else:
                         err_detail = res.json().get("detail", "Invalid credentials")
                         st.error(err_detail)
@@ -86,15 +88,5 @@ else:
         else:
             render_student_portal()
 
-    elif user_role == "cabinet":
-        nav_mode = st.radio(
-            "Navigation Mode:",
-            ["🎖️ Cabinet Member Dashboard", "📋 Student Portal (Preview)"],
-            horizontal=True
-        )
-        if nav_mode == "🎖️ Cabinet Member Dashboard":
-            render_cabinet_dashboard()
-        else:
-            render_student_portal()
     else:
         st.error("Unknown user role.")

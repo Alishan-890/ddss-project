@@ -18,7 +18,7 @@ def test_sidebar_labels_and_wrapping_rules_are_present():
     app = (WEB_DIR / "app.js").read_text(encoding="utf-8")
     styles = (WEB_DIR / "styles.css").read_text(encoding="utf-8")
 
-    for label in ("Public Portal Mode", "Student Registration", "Cabinet & Admin Login"):
+    for label in ("Public Portal Mode", "Student Registration", "Admin Login"):
         assert label in app
     assert ".nav-button { width: 100%; min-width: 0;" in styles
     assert "white-space: normal;" in styles

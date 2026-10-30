@@ -74,6 +74,7 @@ class SubmissionRecord(BaseModel):
     roll_no: str
     phone_no: str
     department: str
+    university_email: Optional[str] = ""
     id_card_file: str
     submitted_at: str
     status: str = "Pending"  # Pending, Approved, Rejected

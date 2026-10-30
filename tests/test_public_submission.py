@@ -47,6 +47,7 @@ def submission_data(form_id="TEST-FORM"):
         "form_id": form_id,
         "candidate_name": "Synthetic Student",
         "roll_no": "25F-DS-999",
+        "university_email": "25f-ds-999@students.duet.edu.pk",
         "phone_no": "03001234567",
         "department": "Data Science",
     }
@@ -96,7 +97,7 @@ def test_invalid_roll_number_returns_400(isolated_submission, monkeypatch):
 
 def test_invalid_department_returns_400(isolated_submission):
     data = submission_data()
-    data["department"] = "Synthetic Department"
+    data["department"] = ""
 
     response = client.post(
         "/api/public/submit",
@@ -104,8 +105,7 @@ def test_invalid_department_returns_400(isolated_submission):
         files={"id_card_picture": ("synthetic.png", image_bytes(), "image/png")},
     )
 
-    assert response.status_code == 400
-    assert response.json()["detail"] == "Invalid department."
+    assert response.status_code == 422
 
 
 def test_duplicate_registration_returns_400(isolated_submission, monkeypatch):
@@ -122,9 +122,7 @@ def test_duplicate_registration_returns_400(isolated_submission, monkeypatch):
     )
 
     assert response.status_code == 400
-    assert response.json()["detail"] == (
-        "An application for this roll number has already been submitted for the selected form."
-    )
+    assert response.json()["detail"] == "This roll number is already registered for the selected event."
 
 
 def test_invalid_image_type_returns_400(isolated_submission):
@@ -146,7 +144,7 @@ def test_oversized_image_returns_400(isolated_submission):
     )
 
     assert response.status_code == 400
-    assert "too large" in response.json()["detail"]
+    assert response.json()["detail"] == "Student ID Card image must not exceed 80 KB."
 
 
 def test_unknown_form_returns_404(isolated_submission):
@@ -200,9 +198,7 @@ def test_duplicate_registration_message_is_exact(isolated_submission, monkeypatc
     )
 
     assert response.status_code == 400
-    assert response.json()["detail"] == (
-        "An application for this roll number has already been submitted for the selected form."
-    )
+    assert response.json()["detail"] == "This roll number is already registered for the selected event."
 
 
 def test_storage_failure_returns_structured_503(isolated_submission, monkeypatch):

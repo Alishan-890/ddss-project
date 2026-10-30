@@ -5,6 +5,7 @@ Enforces client-side validation (regex, image size & Pillow type) before calling
 """
 
 import io
+import re
 from datetime import datetime
 import requests
 import streamlit as st
@@ -26,7 +27,7 @@ def render_student_portal():
     st.markdown("### 📋 Student Event & Volunteer Registration Portal")
     st.markdown(
         "Welcome to the **Dawood Data Science Society (DDSS)** official registration system. "
-        "Only enrolled DUET Data Science undergraduate students with valid roll numbers may submit."
+        "Students with valid roll numbers may submit."
     )
 
     # 1. Fetch available forms from backend
@@ -87,19 +88,15 @@ def render_student_portal():
             name = st.text_input("Candidate Full Name *", placeholder="e.g. Muhammad Ahmed")
             roll_no = st.text_input("Roll Number *", placeholder="e.g. 25F-DS-052").strip().upper()
         with c2:
+            university_email = st.text_input(
+                "University Email *",
+                placeholder="25f-ds-076@students.duet.edu.pk",
+            ).strip().lower()
             phone_no = st.text_input("Pakistani Phone Number *", placeholder="e.g. 03001234567 or +923001234567")
-            dept_options = [
-                "Data Science",
-                "Computer Science",
-                "Software Engineering",
-                "Artificial Intelligence",
-                "Cyber Security",
-                "Telecommunication"
-            ]
-            department = st.selectbox("Department *", dept_options, index=0)
+            department = st.text_input("Department *", placeholder="e.g. Data Science").strip()
 
         st.markdown("##### 🪪 Mandatory Student ID Card Image")
-        st.caption("Upload a clear photo of your DUET student ID card. Max size: **500 KB**. Accepted formats: **JPG, JPEG, PNG**.")
+        st.caption("JPG, JPEG, or PNG only · maximum 80 KB.")
         uploaded_file = st.file_uploader(
             "Choose Student ID Card Image",
             type=["jpg", "jpeg", "png"],
@@ -110,8 +107,19 @@ def render_student_portal():
 
     if submit_btn:
         # Frontend Validations
-        if not name or not roll_no or not phone_no or not uploaded_file:
+        if not name or not roll_no or not university_email or not phone_no or not department or not uploaded_file:
             st.error("❌ Please fill in all required fields and upload your ID card image.")
+            return
+
+        if not re.fullmatch(r"\d{2}F-[A-Z]{2,6}-\d{2,3}", roll_no):
+            st.error("❌ Please enter a valid complete roll number such as 25F-DS-052.")
+            return
+        expected_email = f"{roll_no.lower()}@students.duet.edu.pk"
+        if not university_email.endswith("@students.duet.edu.pk"):
+            st.error("❌ Please enter a valid DUET student email ending with @students.duet.edu.pk.")
+            return
+        if university_email != expected_email:
+            st.error("❌ University Email must match the entered Roll Number.")
             return
 
         # Name length and letters check
@@ -119,10 +127,10 @@ def render_student_portal():
             st.error("❌ Candidate name must be between 3 and 60 characters.")
             return
 
-        # ID Card File Size Check in Frontend (500 KB = 512,000 bytes)
+        # ID Card File Size Check in Frontend (80 KB = 81,920 bytes)
         file_bytes = uploaded_file.getvalue()
-        if len(file_bytes) > 512000:
-            st.error(f"❌ Uploaded file exceeds the 500 KB limit ({len(file_bytes)} bytes). Please compress your image.")
+        if len(file_bytes) > 81920:
+            st.error("❌ Student ID Card image must not exceed 80 KB.")
             return
 
         # ID Card Real Image Validation in Frontend using Pillow
@@ -147,6 +155,7 @@ def render_student_portal():
                     "form_id": selected_form.get("form_id"),
                     "candidate_name": name.strip(),
                     "roll_no": roll_no,
+                    "university_email": university_email,
                     "phone_no": phone_no.strip(),
                     "department": department
                 }
