@@ -1,0 +1,19 @@
+.git
+.github
+.venv
+venv
+env
+__pycache__
+**/__pycache__
+*.pyc
+.pytest_cache
+.vscode
+uploads
+tests
+ddss_project.rar
+DDSS_Prompt.pdf
+PROJECT_REPORT.md
+README.md
+WhatsApp Image*
+activity_log.txt
+.venv_new
