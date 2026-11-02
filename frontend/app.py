@@ -4,6 +4,12 @@ Coordinates page navigation, branding, user authentication state,
 and delegates rendering to modular views.
 """
 
+import os
+import sys
+
+# Streamlit Cloud runs this file with only frontend/ on sys.path; add the repo root.
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 import requests
 import streamlit as st
 from PIL import Image
