@@ -24,12 +24,12 @@ def render_cabinet_dashboard():
     # Member Welcome Banner
     st.markdown(
         f"""
-        <div style="background-color: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 10px; padding: 16px 20px; margin-bottom: 20px;">
+        <div style="background-color: #EFF6FF; color: #1E293B; border: 1px solid #BFDBFE; border-radius: 10px; padding: 16px 20px; margin-bottom: 20px;">
             <div style="display: flex; justify-content: space-between; align-items: center;">
                 <div>
                     <h2 style="color: #1E3A8A; margin: 0;">Welcome, {user.get('full_name')}</h2>
                     <div style="color: #2563EB; font-weight: 600; font-size: 15px; margin-top: 2px;">
-                        🎖️ Portfolio: {user.get('title', 'Cabinet Member')} | @{user.get('username')}
+                        Portfolio: {user.get('title', 'Cabinet Member')} | @{user.get('username')}
                     </div>
                 </div>
                 <div style="text-align: right; font-size: 13px; color: #64748B;">
@@ -57,18 +57,18 @@ def render_cabinet_dashboard():
 
     # Tabs for Cabinet Functions
     tab_queue, tab_registrations, tab_attendance, tab_assignments, tab_reports = st.tabs([
-        "📥 FIFO Queue Processor",
-        "🔍 Registrations (DSA Search & Sort)",
-        "📋 Mark Attendance",
-        "📌 Volunteer Tasks",
-        "📊 Event Reports"
+        "FIFO Queue Processor",
+        "Registrations (DSA Search & Sort)",
+        "Mark Attendance",
+        "Volunteer Tasks",
+        "Event Reports"
     ])
 
     # =========================================================================
     # TAB 1: FIFO Queue Processor
     # =========================================================================
     with tab_queue:
-        st.subheader("📥 Form Submissions Processing Queue (FIFO)")
+        st.subheader("Form Submissions Processing Queue (FIFO)")
         st.caption("Submissions wait in a handcrafted First-In, First-Out Queue. Process applications in exact arrival order.")
 
         try:
@@ -83,7 +83,7 @@ def render_cabinet_dashboard():
 
                 if q_size > 0:
                     next_item = q_items[0]
-                    with st.expander(f"⭐ Next in Queue: {next_item.get('candidate_name')} ({next_item.get('roll_no')})", expanded=True):
+                    with st.expander(f"Next in Queue: {next_item.get('candidate_name')} ({next_item.get('roll_no')})", expanded=True):
                         kc1, kc2 = st.columns(2)
                         with kc1:
                             st.write(f"**Reference ID:** `{next_item.get('submission_id')}`")
@@ -110,7 +110,7 @@ def render_cabinet_dashboard():
 
                         b1, b2 = st.columns(2)
                         with b1:
-                            if st.button("✅ Approve Submission (Dequeue)", key="q_appr_btn", use_container_width=True):
+                            if st.button("Approve Submission (Dequeue)", key="q_appr_btn", use_container_width=True):
                                 p_resp = requests.post(
                                     f"{BACKEND_URL}/api/queue/process",
                                     data={"decision": "Approved"},
@@ -123,7 +123,7 @@ def render_cabinet_dashboard():
                                 else:
                                     st.error(f"Error: {p_resp.text}")
                         with b2:
-                            if st.button("❌ Reject Submission (Dequeue)", key="q_rej_btn", use_container_width=True):
+                            if st.button("Reject Submission (Dequeue)", key="q_rej_btn", use_container_width=True):
                                 p_resp = requests.post(
                                     f"{BACKEND_URL}/api/queue/process",
                                     data={"decision": "Rejected"},
@@ -144,7 +144,7 @@ def render_cabinet_dashboard():
                         disp_cols = [c for c in cols if c in df_q.columns]
                         st.dataframe(df_q[disp_cols], use_container_width=True)
                 else:
-                    st.info("🎉 All submissions have been processed! The FIFO queue is currently empty.")
+                    st.info("All submissions have been processed! The FIFO queue is currently empty.")
         except Exception as e:
             st.error(f"Error loading queue: {str(e)}")
 
@@ -152,14 +152,14 @@ def render_cabinet_dashboard():
     # TAB 2: Registrations (DSA Search & Sort)
     # =========================================================================
     with tab_registrations:
-        st.subheader("🔍 Registration Records with DSA Algorithms")
+        st.subheader("Registration Records with DSA Algorithms")
         st.caption("Perform live searching (Linear / Binary) and sorting (Bubble / Insertion / Merge / Quick) powered by custom DSA algorithms.")
 
         dataset_type = st.radio("Choose Submissions Group:", ["Volunteers", "Attendees", "All Registrations"], horizontal=True)
         ds_param = "volunteers" if dataset_type == "Volunteers" else ("attendees" if dataset_type == "Attendees" else "registrations")
 
         # DSA Search Controls
-        st.markdown("##### 🔎 Algorithm-Powered Search")
+        st.markdown("##### Algorithm-Powered Search")
         s_col1, s_col2, s_col3, s_col4 = st.columns([2, 2, 2, 1])
         with s_col1:
             search_key = st.selectbox("Search Field:", ["candidate_name", "roll_no", "department", "event_title", "status"], key="cab_search_key")
@@ -171,7 +171,7 @@ def render_cabinet_dashboard():
             do_search = st.button("Search", key="cab_search_btn")
 
         # DSA Sort Controls
-        st.markdown("##### 🔃 Algorithm-Powered Sort")
+        st.markdown("##### Algorithm-Powered Sort")
         sort_col1, sort_col2, sort_col3, sort_col4 = st.columns([2, 2, 2, 1])
         with sort_col1:
             sort_key = st.selectbox("Sort Key:", ["candidate_name", "roll_no", "submitted_at", "submission_id", "status"], key="cab_sort_key")
@@ -199,7 +199,7 @@ def render_cabinet_dashboard():
                 s_res = requests.post(f"{BACKEND_URL}/api/dsa/search", json=search_body, headers=headers, timeout=5)
                 if s_res.status_code == 200:
                     s_json = s_res.json()
-                    algo_info_box = f"⚡ **{s_json.get('algorithm')}** ({s_json.get('time_complexity')}) executed: **{s_json.get('comparisons')} comparisons** across {s_json.get('total_items')} items. Found **{s_json.get('count')} matches**."
+                    algo_info_box = f"**{s_json.get('algorithm')}** ({s_json.get('time_complexity')}) executed: **{s_json.get('comparisons')} comparisons** across {s_json.get('total_items')} items. Found **{s_json.get('count')} matches**."
                     display_data = s_json.get("results", [])
                 else:
                     st.error(s_res.text)
@@ -225,7 +225,7 @@ def render_cabinet_dashboard():
                 st_res = requests.post(f"{BACKEND_URL}/api/dsa/sort", json=sort_body, headers=headers, timeout=5)
                 if st_res.status_code == 200:
                     st_json = st_res.json()
-                    algo_info_box = f"⚡ **{st_json.get('algorithm')}** ({st_json.get('time_complexity')}) completed in **{st_json.get('time_taken_seconds')} seconds** for {st_json.get('total_items')} records."
+                    algo_info_box = f"**{st_json.get('algorithm')}** ({st_json.get('time_complexity')}) completed in **{st_json.get('time_taken_seconds')} seconds** for {st_json.get('total_items')} records."
                     display_data = st_json.get("results", [])
                 else:
                     st.error(st_res.text)
@@ -277,7 +277,7 @@ def render_cabinet_dashboard():
     # TAB 3: Mark Attendance
     # =========================================================================
     with tab_attendance:
-        st.subheader("📋 Mark Event Attendance")
+        st.subheader("Mark Event Attendance")
         st.caption("Verify student presence at DUET Data Science Society workshops and summits.")
 
         try:
@@ -300,7 +300,7 @@ def render_cabinet_dashboard():
                 with ac3:
                     att_status = st.selectbox("Attendance Status *", ["Present", "Absent"])
 
-                mark_btn = st.form_submit_button("✅ Record Attendance", use_container_width=True)
+                mark_btn = st.form_submit_button("Record Attendance", use_container_width=True)
 
             if mark_btn:
                 if not att_roll:
@@ -339,7 +339,7 @@ def render_cabinet_dashboard():
     # TAB 4: Volunteer Task Assignments
     # =========================================================================
     with tab_assignments:
-        st.subheader("📌 Volunteer Task Assignments")
+        st.subheader("Volunteer Task Assignments")
         st.caption("Coordinate duties, ushering, technical support, and registration desk for society events.")
 
         with st.form("create_assignment_form"):
@@ -385,18 +385,18 @@ def render_cabinet_dashboard():
     # TAB 5: Reports Download
     # =========================================================================
     with tab_reports:
-        st.subheader("📊 Export Reports")
+        st.subheader("Export Reports")
         st.caption("Download event participation, attendance, and registration sheets in CSV or Excel.")
 
         rep_col1, rep_col2 = st.columns(2)
         with rep_col1:
-            st.markdown("##### 📥 Master Excel Workbook")
+            st.markdown("##### Master Excel Workbook")
             st.caption("Download the complete records.xlsx workbook with all society data.")
             try:
                 excel_dl = requests.get(f"{BACKEND_URL}/api/admin/download/records-excel", headers=headers, timeout=10)
                 if excel_dl.status_code == 200:
                     st.download_button(
-                        label="📗 Download records.xlsx",
+                        label="Download records.xlsx",
                         data=excel_dl.content,
                         file_name="ddss_records.xlsx",
                         mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -406,14 +406,14 @@ def render_cabinet_dashboard():
                 st.warning("Excel download not ready.")
 
         with rep_col2:
-            st.markdown("##### 📄 Export Registrations CSV")
+            st.markdown("##### Export Registrations CSV")
             try:
                 regs_res = requests.get(f"{BACKEND_URL}/api/submissions/registrations", headers=headers, timeout=5)
                 if regs_res.status_code == 200 and regs_res.json():
                     df_regs = pd.DataFrame(regs_res.json())
                     csv_data = df_regs.to_csv(index=False).encode('utf-8')
                     st.download_button(
-                        label="📄 Download Registrations CSV",
+                        label="Download Registrations CSV",
                         data=csv_data,
                         file_name="ddss_registrations.csv",
                         mime="text/csv",

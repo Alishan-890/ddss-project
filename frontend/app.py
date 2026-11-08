@@ -1,3 +1,7 @@
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 """
 Main Streamlit Application Entrypoint for DDSS.
 Coordinates page navigation, branding, user authentication state,
@@ -12,11 +16,9 @@ from config import BACKEND_URL
 from ui_components import apply_custom_theme, render_header, render_sidebar
 from student_view import render_student_portal
 from admin_view import render_admin_dashboard
-from cabinet_view import render_cabinet_dashboard
 
 st.set_page_config(
     page_title="DDSS - Dawood Data Science Society",
-    page_icon="🎓",
     layout="wide",
     initial_sidebar_state="expanded"
 )
@@ -37,17 +39,17 @@ user = st.session_state.get("user")
 
 if not user:
     # Public Mode: Student Portal & Login Tabs
-    portal_tab, login_tab = st.tabs(["📋 Student Registration Portal", "🔐 Cabinet & Admin Login"])
+    portal_tab, login_tab = st.tabs(["Student Registration Portal", "Cabinet & Admin Login"])
 
     with portal_tab:
         render_student_portal()
 
     with login_tab:
-        st.subheader("🔐 Dawood Data Science Society - Portal Sign In")
+        st.subheader("Dawood Data Science Society - Portal Sign In")
         st.caption("Authorized access for Society Admin and Cabinet Executive Members.")
 
         with st.form("login_form"):
-            username = st.text_input("Username", placeholder="e.g. admin or president").strip().lower()
+            username = st.text_input("Username", placeholder="Enter your username").strip().lower()
             password = st.text_input("Password", type="password", placeholder="Enter your password")
             login_submitted = st.form_submit_button("Sign In to Portal", use_container_width=True)
 
@@ -78,23 +80,13 @@ else:
     if user_role == "admin":
         nav_mode = st.radio(
             "Navigation Mode:",
-            ["👑 Admin Dashboard", "📋 Student Portal (Preview)"],
+            ["Admin Dashboard", "Student Portal (Preview)"],
             horizontal=True
         )
-        if nav_mode == "👑 Admin Dashboard":
+        if nav_mode == "Admin Dashboard":
             render_admin_dashboard()
         else:
             render_student_portal()
-
-    elif user_role == "cabinet":
-        nav_mode = st.radio(
-            "Navigation Mode:",
-            ["🎖️ Cabinet Member Dashboard", "📋 Student Portal (Preview)"],
-            horizontal=True
-        )
-        if nav_mode == "🎖️ Cabinet Member Dashboard":
-            render_cabinet_dashboard()
-        else:
-            render_student_portal()
     else:
-        st.error("Unknown user role.")
+        st.error("Unknown user role. Only admin access is available.")
+

@@ -8,7 +8,6 @@ from admin_view import render_admin_dashboard
 
 st.set_page_config(
     page_title="DDSS - Admin Dashboard",
-    page_icon="👑",
     layout="wide"
 )
 
@@ -18,8 +17,8 @@ render_sidebar()
 
 user = st.session_state.get("user")
 if not user:
-    st.warning("⚠️ Access Restricted. Please log in from the main portal with Admin credentials.")
+    st.warning("Access Restricted. Please log in from the main portal with Admin credentials.")
 elif user.get("role") != "admin":
-    st.error("⛔ Access Denied: This dashboard is reserved for System Administrators only.")
+    st.error("Access Denied: This dashboard is reserved for System Administrators only.")
 else:
     render_admin_dashboard()
