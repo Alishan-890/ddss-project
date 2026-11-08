@@ -1,19 +1,14 @@
 """
 Standalone Admin Dashboard Page for Streamlit.
 """
-import os
-import sys
-
-# Streamlit Cloud runs this file with only frontend/ on sys.path; add the repo root.
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import streamlit as st
 from frontend.ui_components import apply_custom_theme, render_header, render_sidebar
 from frontend.admin_view import render_admin_dashboard
-from frontend.cabinet_view import render_cabinet_dashboard
 
 st.set_page_config(
     page_title="DDSS - Admin Dashboard",
+    page_icon="👑",
     layout="wide"
 )
 
@@ -23,10 +18,8 @@ render_sidebar()
 
 user = st.session_state.get("user")
 if not user:
-    st.warning("Access Restricted. Please log in from the main portal with Admin or Cabinet credentials.")
-elif user.get("role") == "admin":
-    render_admin_dashboard()
-elif user.get("role") == "cabinet":
-    render_cabinet_dashboard()
+    st.warning("⚠️ Access Restricted. Please log in from the main portal with Admin credentials.")
+elif user.get("role") != "admin":
+    st.error("⛔ Access Denied: This dashboard is reserved for System Administrators only.")
 else:
-    st.error("Access Denied: Unknown user role. Please sign in again.")
+    render_admin_dashboard()
