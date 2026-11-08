@@ -1,4 +1,4 @@
-"""
+﻿"""
 UI Components and Theme Styling for DDSS Frontend.
 Renders branding, dual logos (DUET left, DDSS right, title in middle),
 sidebar layout, and responsive CSS styling.
@@ -9,7 +9,7 @@ import base64
 from typing import Optional
 import streamlit as st
 
-from frontend.config import BACKEND_URL
+from config import BACKEND_URL
 
 ASSETS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets")
 DUET_LOGO_PATH = os.path.join(ASSETS_DIR, "duet_logo.png")
@@ -166,7 +166,7 @@ def render_header():
             <img src="{duet_b64}" class="ddss-header-logo" alt="DUET Official Logo" />
             <div class="ddss-header-title-box">
                 <div class="ddss-main-title">DDSS - Dawood Data Science Society</div>
-                <div class="ddss-dept-subtitle">Department of Data Science • Dawood University of Engineering and Technology</div>
+                <div class="ddss-dept-subtitle">Department of Data Science â€¢ Dawood University of Engineering and Technology</div>
                 <div class="ddss-tagline">"Inspire - Analyze - Innovate"</div>
             </div>
             <img src="{ddss_b64}" class="ddss-header-logo" alt="DDSS Logo" />
@@ -205,7 +205,7 @@ def render_sidebar():
 
         user = st.session_state.get("user")
         if user:
-            role_label = "👑 Administrator" if user.get("role") == "admin" else f"🎖️ Cabinet: {user.get('title', 'Member')}"
+            role_label = "ðŸ‘‘ Administrator" if user.get("role") == "admin" else f"ðŸŽ–ï¸ Cabinet: {user.get('title', 'Member')}"
             st.markdown(
                 f"""
                 <div style="background-color: #F1F5F9; border-radius: 8px; padding: 12px; margin-bottom: 16px; border: 1px solid #CBD5E1;">
@@ -217,7 +217,7 @@ def render_sidebar():
                 """,
                 unsafe_allow_html=True
             )
-            if st.button("🚪 Log Out", use_container_width=True, key="sidebar_logout_btn"):
+            if st.button("ðŸšª Log Out", use_container_width=True, key="sidebar_logout_btn"):
                 # Call backend logout
                 try:
                     import requests
@@ -232,9 +232,10 @@ def render_sidebar():
             st.markdown(
                 """
                 <div style="background-color: #EFF6FF; border-radius: 8px; padding: 10px; margin-bottom: 16px; font-size: 12px; color: #1E40AF; text-align: center;">
-                    👤 Public Portal Mode<br>
+                    ðŸ‘¤ Public Portal Mode<br>
                     <span style="color: #64748B;">Students can browse and submit open forms.</span>
                 </div>
                 """,
                 unsafe_allow_html=True
             )
+

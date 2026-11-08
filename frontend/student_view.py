@@ -1,4 +1,4 @@
-"""
+﻿"""
 Public Student Registration Portal View for Streamlit Frontend.
 Allows DUET Data Science students to view open events/forms and submit applications.
 Enforces client-side validation (regex, image size & Pillow type) before calling backend.
@@ -10,7 +10,7 @@ import requests
 import streamlit as st
 from PIL import Image
 
-from frontend.config import BACKEND_URL
+from config import BACKEND_URL
 
 
 def _display_datetime(value: str, fallback: str) -> str:
@@ -23,7 +23,7 @@ def _display_datetime(value: str, fallback: str) -> str:
 
 
 def render_student_portal():
-    st.markdown("### 📋 Student Event & Volunteer Registration Portal")
+    st.markdown("### ðŸ“‹ Student Event & Volunteer Registration Portal")
     st.markdown(
         "Welcome to the **Dawood Data Science Society (DDSS)** official registration system. "
         "Only enrolled DUET Data Science undergraduate students with valid roll numbers may submit."
@@ -50,7 +50,7 @@ def render_student_portal():
         f"{f.get('form_id')} - {f.get('event_title')} ({f.get('form_type')} Form)": f
         for f in forms
     }
-    selected_label = st.selectbox("📌 Select an Event Registration Form:", list(form_options.keys()))
+    selected_label = st.selectbox("ðŸ“Œ Select an Event Registration Form:", list(form_options.keys()))
     selected_form = form_options[selected_label]
 
     is_open = selected_form.get("computed_is_open", False)
@@ -59,28 +59,28 @@ def render_student_portal():
     # Display Form Header Card
     col1, col2 = st.columns([3, 1])
     with col1:
-        st.markdown(f"#### 🎯 {selected_form.get('event_title')}")
+        st.markdown(f"#### ðŸŽ¯ {selected_form.get('event_title')}")
         st.markdown(f"**Form Type:** `{selected_form.get('form_type')}`")
         st.markdown(f"**Description:** {selected_form.get('description')}")
         if selected_form.get("open_time") or selected_form.get("close_time"):
             st.caption(
-                f"Schedule: 🕒 Opens: {_display_datetime(selected_form.get('open_time'), 'Immediately')} | "
-                f"⌛ Closes: {_display_datetime(selected_form.get('close_time'), 'No deadline')}"
+                f"Schedule: ðŸ•’ Opens: {_display_datetime(selected_form.get('open_time'), 'Immediately')} | "
+                f"âŒ› Closes: {_display_datetime(selected_form.get('close_time'), 'No deadline')}"
             )
     with col2:
         if is_open:
-            st.success("🟢 OPEN FOR REGISTRATION")
+            st.success("ðŸŸ¢ OPEN FOR REGISTRATION")
         else:
-            st.error(f"🔴 CLOSED\n\n_{status_msg}_")
+            st.error(f"ðŸ”´ CLOSED\n\n_{status_msg}_")
 
     st.divider()
 
     if not is_open:
-        st.warning(f"⚠️ **This form is currently closed.**\n\nReason: **{status_msg}**\n\nSubmissions are disabled.")
+        st.warning(f"âš ï¸ **This form is currently closed.**\n\nReason: **{status_msg}**\n\nSubmissions are disabled.")
         return
 
     # Registration Form Fields
-    st.markdown(f"#### 📝 Submit Application for: *{selected_form.get('form_type')}*")
+    st.markdown(f"#### ðŸ“ Submit Application for: *{selected_form.get('form_type')}*")
     with st.form("student_submission_form", clear_on_submit=False):
         c1, c2 = st.columns(2)
         with c1:
@@ -98,7 +98,7 @@ def render_student_portal():
             ]
             department = st.selectbox("Department *", dept_options, index=0)
 
-        st.markdown("##### 🪪 Mandatory Student ID Card Image")
+        st.markdown("##### ðŸªª Mandatory Student ID Card Image")
         st.caption("Upload a clear photo of your DUET student ID card. Max size: **500 KB**. Accepted formats: **JPG, JPEG, PNG**.")
         uploaded_file = st.file_uploader(
             "Choose Student ID Card Image",
@@ -106,23 +106,23 @@ def render_student_portal():
             key="id_card_uploader"
         )
 
-        submit_btn = st.form_submit_button("🚀 Submit Application", use_container_width=True)
+        submit_btn = st.form_submit_button("ðŸš€ Submit Application", use_container_width=True)
 
     if submit_btn:
         # Frontend Validations
         if not name or not roll_no or not phone_no or not uploaded_file:
-            st.error("❌ Please fill in all required fields and upload your ID card image.")
+            st.error("âŒ Please fill in all required fields and upload your ID card image.")
             return
 
         # Name length and letters check
         if len(name.strip()) < 3 or len(name.strip()) > 60:
-            st.error("❌ Candidate name must be between 3 and 60 characters.")
+            st.error("âŒ Candidate name must be between 3 and 60 characters.")
             return
 
         # ID Card File Size Check in Frontend (500 KB = 512,000 bytes)
         file_bytes = uploaded_file.getvalue()
         if len(file_bytes) > 512000:
-            st.error(f"❌ Uploaded file exceeds the 500 KB limit ({len(file_bytes)} bytes). Please compress your image.")
+            st.error(f"âŒ Uploaded file exceeds the 500 KB limit ({len(file_bytes)} bytes). Please compress your image.")
             return
 
         # ID Card Real Image Validation in Frontend using Pillow
@@ -131,10 +131,10 @@ def render_student_portal():
             pil_img.verify()
             fmt = (pil_img.format or "").upper()
             if fmt not in ["JPEG", "JPG", "PNG"]:
-                st.error(f"❌ Unsupported image format '{fmt}'. Only JPG, JPEG, or PNG allowed.")
+                st.error(f"âŒ Unsupported image format '{fmt}'. Only JPG, JPEG, or PNG allowed.")
                 return
         except Exception as e:
-            st.error(f"❌ Corrupted or invalid image file: {str(e)}")
+            st.error(f"âŒ Corrupted or invalid image file: {str(e)}")
             return
 
         # Send to Backend API
@@ -155,11 +155,11 @@ def render_student_portal():
                 if api_resp.status_code == 200:
                     res_json = api_resp.json()
                     st.balloons()
-                    st.success("🎉 Application submitted successfully!")
+                    st.success("ðŸŽ‰ Application submitted successfully!")
                     st.markdown(
                         f"""
                         <div style="background-color: #ECFDF5; border: 2px solid #10B981; border-radius: 10px; padding: 20px; margin: 16px 0;">
-                            <h3 style="color: #065F46; margin-top: 0;">✅ Registration Confirmed</h3>
+                            <h3 style="color: #065F46; margin-top: 0;">âœ… Registration Confirmed</h3>
                             <p><strong>Reference Number:</strong> <code style="font-size: 18px; color: #1E3A8A; background: #DBEAFE; padding: 2px 8px; border-radius: 4px;">{res_json.get('reference_number')}</code></p>
                             <p><strong>Event:</strong> {res_json.get('event_title')}</p>
                             <p><strong>Candidate Name:</strong> {res_json.get('candidate_name')}</p>
@@ -175,6 +175,7 @@ def render_student_portal():
                     )
                 else:
                     detail = api_resp.json().get("detail", api_resp.text)
-                    st.error(f"❌ Submission rejected: {detail}")
+                    st.error(f"âŒ Submission rejected: {detail}")
             except Exception as e:
-                st.error(f"❌ Error communicating with backend: {str(e)}")
+                st.error(f"âŒ Error communicating with backend: {str(e)}")
+
