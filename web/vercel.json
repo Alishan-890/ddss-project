@@ -1,1 +1,1 @@
-﻿{"redirects":[{"source":"/:path*","destination":"https://ddss-project.streamlit.app/:path*","permanent":false}]}
+{"redirects":[{"source":"/","destination":"https://ddss-project.streamlit.app/","permanent":false}]}
