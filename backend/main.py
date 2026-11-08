@@ -111,33 +111,34 @@ def is_form_open(form: Dict[str, Any]) -> tuple[bool, str]:
     Evaluates manual toggle, automatic open/close dates, and seat caps.
     Returns (is_open, status_message).
     """
+    now = datetime.now()
+
+    # Manual close is an override that wins over any schedule (the "Close Form" button).
     is_open_man = str(form.get("is_open_manual", "True")).strip().lower() in ["true", "1", "yes"]
     if not is_open_man:
         return False, "This form is closed."
 
-    now = datetime.now()
+    def _parse_dt(value: str):
+        value = str(value).strip()
+        if not value:
+            return None
+        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d"):
+            try:
+                return datetime.strptime(value, fmt)
+            except ValueError:
+                continue
+        return None
+
     open_time_str = str(form.get("open_time", "")).strip()
     close_time_str = str(form.get("close_time", "")).strip()
+    open_dt = _parse_dt(open_time_str)
+    close_dt = _parse_dt(close_time_str)
 
-    if open_time_str:
-        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d"):
-            try:
-                open_dt = datetime.strptime(open_time_str, fmt)
-                if now < open_dt:
-                    return False, f"Opens on {open_time_str}"
-                break
-            except ValueError:
-                pass
-
-    if close_time_str:
-        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d"):
-            try:
-                close_dt = datetime.strptime(close_time_str, fmt)
-                if now > close_dt:
-                    return False, f"This form closed on {close_time_str}."
-                break
-            except ValueError:
-                pass
+    # A schedule, when set, opens/closes the form automatically by time.
+    if open_dt and now < open_dt:
+        return False, f"Opens on {open_time_str}"
+    if close_dt and now > close_dt:
+        return False, f"This form closed on {close_time_str}."
 
     # Check max seats
     max_seats_val = form.get("max_seats")
@@ -1083,15 +1084,28 @@ def assign_volunteer_task(
     clean_roll = volunteer_roll_no.strip().upper()
     events = storage.get_events()
     ev = next((e for e in events if e.get("event_id") == event_id), None)
-    event_title = ev.get("title", "") if ev else "Event"
+    if not ev:
+        raise HTTPException(status_code=404, detail=f"Event '{event_id}' not found.")
+    event_title = ev.get("title", "")
 
-    # Get volunteer name
-    name = clean_roll
-    vols = storage.get_volunteers()
-    for v in vols:
-        if v.get("roll_no", "").strip().upper() == clean_roll:
-            name = v.get("candidate_name", clean_roll)
+    # The roll must be a registered volunteer FOR THIS event (a Volunteer form of the event).
+    volunteer_form_ids = {
+        f.get("form_id") for f in storage.get_forms()
+        if f.get("event_id") == event_id and str(f.get("form_type", "")).strip().lower() == "volunteer"
+    }
+    matched = None
+    for v in storage.get_volunteers():
+        if v.get("roll_no", "").strip().upper() != clean_roll:
+            continue
+        if v.get("form_id") in volunteer_form_ids or str(v.get("event_title", "")).strip() == str(event_title).strip():
+            matched = v
             break
+    if not matched:
+        raise HTTPException(
+            status_code=400,
+            detail=f"{clean_roll} is not a registered volunteer for this event ({event_title}).",
+        )
+    name = matched.get("candidate_name", clean_roll)
 
     asg_id = f"ASN-{uuid.uuid4().hex[:6].upper()}"
     rec = {

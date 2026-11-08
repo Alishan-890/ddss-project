@@ -162,13 +162,16 @@ class EventScheduleArray:
         self._data: List[dict] = []
 
     # Time Complexity: O(n) insertion to maintain sorted order
-    def append(self, item: dict, date_key: str = "date") -> None:
+    def append(self, item: dict, date_key: str = "date", time_key: str = "time") -> None:
         """
-        Inserts item while keeping array sorted by date_key.
+        Inserts item while keeping the array sorted by date, then by time.
         """
-        item_val = str(item.get(date_key, ""))
+        item_val = (str(item.get(date_key, "")), str(item.get(time_key, "")))
         idx = 0
-        while idx < len(self._data) and str(self._data[idx].get(date_key, "")) <= item_val:
+        while idx < len(self._data) and (
+            str(self._data[idx].get(date_key, "")),
+            str(self._data[idx].get(time_key, "")),
+        ) <= item_val:
             idx += 1
         self._data.insert(idx, item)
 
@@ -240,10 +243,10 @@ class EventScheduleArray:
     def get_all(self) -> List[dict]:
         return list(self._data)
 
-    def set_all(self, items: List[dict], date_key: str = "date") -> None:
+    def set_all(self, items: List[dict], date_key: str = "date", time_key: str = "time") -> None:
         self._data = []
         for it in items:
-            self.append(it, date_key=date_key)
+            self.append(it, date_key=date_key, time_key=time_key)
 
     def __len__(self) -> int:
         return len(self._data)

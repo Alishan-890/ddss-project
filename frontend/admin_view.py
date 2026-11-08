@@ -145,13 +145,16 @@ def render_admin_dashboard():
 
                 if submit_form_btn:
                     chosen_ev = ev_map[chosen_ev_str]
+                    # When a schedule is set, the form starts un-closed so the schedule can
+                    # govern; the admin can still force-close later with the Close Form button.
+                    schedule_set = bool(open_time_in.strip() or close_time_in.strip())
                     new_form_payload = {
                         "form_id": form_id_in.strip(),
                         "event_id": chosen_ev.get("event_id"),
                         "event_title": chosen_ev.get("title"),
                         "form_type": form_type_in,
                         "description": desc_in.strip(),
-                        "is_open_manual": initial_open,
+                        "is_open_manual": True if schedule_set else initial_open,
                         "open_time": open_time_in.strip() if open_time_in.strip() else "",
                         "close_time": close_time_in.strip() if close_time_in.strip() else "",
                         "max_seats": int(max_seats_in) if max_seats_in > 0 else None,
@@ -329,6 +332,8 @@ def render_admin_dashboard():
 
         if records_to_display:
             df = pd.DataFrame(records_to_display)
+            df.index = range(1, len(df) + 1)
+            df.index.name = "S.No"
             st.dataframe(df, use_container_width=True)
 
             # Actions section for selected record
