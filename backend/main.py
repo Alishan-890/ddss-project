@@ -916,7 +916,24 @@ def list_members(user: dict = Depends(auth.get_current_user_from_header)):
 
 @app.post("/api/members")
 def add_member(member: MemberModel, user: dict = Depends(auth.require_role(["admin"]))):
-    ok, msg = storage.add_member(member.dict(), actor=user.get("username"))
+    data = member.dict()
+
+    # Validate roll number format (same rule as student/volunteer registration).
+    clean_roll = str(data.get("roll_no", "")).strip().upper()
+    is_valid_roll, roll_err = auth.is_roll_number_allowed(clean_roll)
+    if not is_valid_roll:
+        raise HTTPException(status_code=400, detail=roll_err)
+
+    # Validate email pattern (DUET student email that matches the roll, same as registration).
+    clean_email = str(data.get("email", "")).strip()
+    is_valid_email, email_err = auth.validate_university_email(clean_email, clean_roll)
+    if not is_valid_email:
+        raise HTTPException(status_code=400, detail=email_err)
+
+    data["roll_no"] = clean_roll
+    data["email"] = clean_email.lower()
+
+    ok, msg = storage.add_member(data, actor=user.get("username"))
     if not ok:
         raise HTTPException(status_code=400, detail=msg)
     return {"success": True, "message": msg}

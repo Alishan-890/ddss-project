@@ -660,6 +660,11 @@ def add_member(member: Dict[str, Any], actor: str = "admin") -> Tuple[bool, str]
     if existing:
         return False, f"Member with ID {member.get('member_id')} already exists."
 
+    # Roll numbers must be unique across members (one student = one member record).
+    new_roll = str(member.get("roll_no", "")).strip().upper()
+    if new_roll and members_ll.find_by_id(new_roll, id_key="roll_no"):
+        return False, f"A member with roll number {new_roll} already exists."
+
     members_ll.insert_at_end(member)
     records = members_ll.traverse()
     ok, msg = _write_sheet_dicts("Members", records)
