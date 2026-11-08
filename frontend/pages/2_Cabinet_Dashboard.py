@@ -1,4 +1,4 @@
-﻿"""
+"""
 Standalone Cabinet Member Dashboard Page for Streamlit.
 """
 
@@ -8,7 +8,7 @@ from cabinet_view import render_cabinet_dashboard
 
 st.set_page_config(
     page_title="DDSS - Cabinet Dashboard",
-    page_icon="ðŸŽ–ï¸",
+    page_icon="🎖️",
     layout="wide"
 )
 
@@ -18,9 +18,8 @@ render_sidebar()
 
 user = st.session_state.get("user")
 if not user:
-    st.warning("âš ï¸ Access Restricted. Please log in from the main portal with your Cabinet credentials.")
+    st.warning("⚠️ Access Restricted. Please log in from the main portal with your Cabinet credentials.")
 elif user.get("role") not in ["cabinet", "admin"]:
-    st.error("â›” Access Denied: This dashboard is reserved for Society Cabinet Members.")
+    st.error("⛔ Access Denied: This dashboard is reserved for Society Cabinet Members.")
 else:
     render_cabinet_dashboard()
-

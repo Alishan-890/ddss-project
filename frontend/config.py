@@ -1,4 +1,4 @@
-﻿"""Frontend configuration shared by all Streamlit views."""
+"""Frontend configuration shared by all Streamlit views."""
 
 import os
 
@@ -22,4 +22,3 @@ def get_backend_url() -> str:
 
 
 BACKEND_URL = get_backend_url()
-

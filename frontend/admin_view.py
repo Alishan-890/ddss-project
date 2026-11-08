@@ -1,4 +1,4 @@
-﻿"""
+"""
 Admin Dashboard View for Streamlit Frontend.
 Provides full administrative control: analytics charts, form management,
 all data CRUD with handcrafted DSA search and sorting, ID card viewing,
@@ -29,9 +29,9 @@ def render_admin_dashboard():
         st.markdown(
             f"""
             <div style="background-color: #0F172A; color: #FFFFFF; border-radius: 10px; padding: 14px 20px; margin-bottom: 16px;">
-                <h2 style="color: #60A5FA; margin: 0;">ðŸ‘‘ Admin Control Center</h2>
+                <h2 style="color: #60A5FA; margin: 0;">👑 Admin Control Center</h2>
                 <div style="color: #94A3B8; font-size: 14px; margin-top: 2px;">
-                    Full System Authority â€¢ Department of Data Science, DUET â€¢ Logged in as: <strong>{user.get('full_name')}</strong>
+                    Full System Authority • Department of Data Science, DUET • Logged in as: <strong>{user.get('full_name')}</strong>
                 </div>
             </div>
             """,
@@ -46,7 +46,7 @@ def render_admin_dashboard():
             stack_size = 0
 
         st.markdown(f"**Undo Stack Depth:** `{stack_size}`")
-        if st.button("â®ï¸ Undo Last Action", help="Pops and reverts the most recent action from the LIFO Stack", use_container_width=True, key="undo_btn"):
+        if st.button("⏮️ Undo Last Action", help="Pops and reverts the most recent action from the LIFO Stack", use_container_width=True, key="undo_btn"):
             undo_res = requests.post(f"{BACKEND_URL}/api/admin/undo", headers=headers, timeout=5)
             if undo_res.status_code == 200:
                 res_data = undo_res.json()
@@ -58,19 +58,19 @@ def render_admin_dashboard():
 
     # Tabs for Admin Functions
     tab_overview, tab_forms, tab_data, tab_cabinet, tab_allowed, tab_audit_downloads = st.tabs([
-        "ðŸ“Š System Overview",
-        "ðŸ“ Form Management",
-        "ðŸ—„ï¸ All Data & DSA Engine",
-        "ðŸ‘¥ Cabinet Management",
-        "ðŸ“œ Allowed Roll Numbers",
-        "ðŸ’¾ Audit & Download Center"
+        "📊 System Overview",
+        "📝 Form Management",
+        "🗄️ All Data & DSA Engine",
+        "👥 Cabinet Management",
+        "📜 Allowed Roll Numbers",
+        "💾 Audit & Download Center"
     ])
 
     # =========================================================================
     # TAB 1: System Overview & Charts
     # =========================================================================
     with tab_overview:
-        st.subheader("ðŸ“Š Society Operations Overview")
+        st.subheader("📊 Society Operations Overview")
         try:
             s_res = requests.get(f"{BACKEND_URL}/api/dashboard/stats", headers=headers, timeout=5)
             if s_res.status_code == 200:
@@ -93,7 +93,7 @@ def render_admin_dashboard():
                 # Visual Charts
                 c_chart1, c_chart2 = st.columns(2)
                 with c_chart1:
-                    st.markdown("##### ðŸ“ˆ Registration Status Distribution")
+                    st.markdown("##### 📈 Registration Status Distribution")
                     reg_chart_data = pd.DataFrame({
                         "Status": ["Approved", "Pending", "Rejected"],
                         "Count": [
@@ -105,7 +105,7 @@ def render_admin_dashboard():
                     st.bar_chart(reg_chart_data, color="#2563EB")
 
                 with c_chart2:
-                    st.markdown("##### ðŸ‘¥ Society Participation Counts")
+                    st.markdown("##### 👥 Society Participation Counts")
                     part_chart_data = pd.DataFrame({
                         "Category": ["Members", "Volunteers", "Attendees", "Attendance"],
                         "Total": [
@@ -124,11 +124,11 @@ def render_admin_dashboard():
     # TAB 2: Form Management (Create, Edit, One-Click Open/Close, Delete)
     # =========================================================================
     with tab_forms:
-        st.subheader("ðŸ“ Registration Forms Management")
+        st.subheader("📝 Registration Forms Management")
         st.caption("Create Volunteer and Attendee forms, toggle open/close status manually with one click, or set automatic open/close schedules.")
 
         # Create New Form Expander
-        with st.expander("âž• Create New Event Form", expanded=False):
+        with st.expander("➕ Create New Event Form", expanded=False):
             # Fetch events for dropdown
             ev_res = requests.get(f"{BACKEND_URL}/api/events", headers=headers, timeout=5)
             ev_list = ev_res.json() if ev_res.status_code == 200 else []
@@ -192,12 +192,12 @@ def render_admin_dashboard():
                         st.caption(f"Type: **{f.get('form_type')}** | {f.get('description')}")
                     with fc2:
                         badge_color = "green" if is_op else "red"
-                        st.markdown(f":{badge_color}[â—] **{status_txt}**")
+                        st.markdown(f":{badge_color}[●] **{status_txt}**")
                         if f.get("max_seats"):
                             st.caption(f"Max Seats: {f.get('max_seats')}")
                     with fc3:
                         # One-click manual open/close toggle
-                        toggle_label = "ðŸ”´ Close Form" if man_open else "ðŸŸ¢ Open Form"
+                        toggle_label = "🔴 Close Form" if man_open else "🟢 Open Form"
                         if st.button(toggle_label, key=f"toggle_{fid}", use_container_width=True):
                             requests.put(
                                 f"{BACKEND_URL}/api/forms/{fid}",
@@ -207,7 +207,7 @@ def render_admin_dashboard():
                             )
                             st.rerun()
                     with fc4:
-                        if st.button("ðŸ—‘ï¸ Delete", key=f"del_f_{fid}", use_container_width=True):
+                        if st.button("🗑️ Delete", key=f"del_f_{fid}", use_container_width=True):
                             requests.delete(f"{BACKEND_URL}/api/forms/{fid}", headers=headers, timeout=5)
                             st.rerun()
                     st.divider()
@@ -218,7 +218,7 @@ def render_admin_dashboard():
     # TAB 3: All Data Management with Handcrafted DSA Search & Sort
     # =========================================================================
     with tab_data:
-        st.subheader("ðŸ—„ï¸ Master Database & DSA Engine")
+        st.subheader("🗄️ Master Database & DSA Engine")
         st.caption("Inspect and manage all Excel sheets with custom Singly Linked List, Array, Sorting and Searching algorithms.")
 
         dataset_options = ["Members", "Volunteers", "Attendees", "Events", "Attendance", "Assignments", "Cabinet Accounts"]
@@ -226,7 +226,7 @@ def render_admin_dashboard():
         ds_key = chosen_sheet.lower().replace(" accounts", "").replace(" ", "_")
 
         # DSA Searching Section
-        st.markdown("##### ðŸ” Handcrafted Search Engine")
+        st.markdown("##### 🔍 Handcrafted Search Engine")
         sc1, sc2, sc3, sc4 = st.columns([2, 2, 2, 1])
         with sc1:
             possible_keys = {
@@ -247,7 +247,7 @@ def render_admin_dashboard():
             adm_do_search = st.button("Run Search", key="adm_s_btn")
 
         # DSA Sorting Section
-        st.markdown("##### ðŸ”ƒ Handcrafted Sorting Engine")
+        st.markdown("##### 🔃 Handcrafted Sorting Engine")
         so1, so2, so3, so4 = st.columns([2, 2, 2, 1])
         with so1:
             adm_sort_key = st.selectbox("Sort Key:", possible_keys, key="adm_sort_key")
@@ -274,7 +274,7 @@ def render_admin_dashboard():
                 res = requests.post(f"{BACKEND_URL}/api/dsa/search", json=search_body, headers=headers, timeout=5)
                 if res.status_code == 200:
                     rj = res.json()
-                    dsa_info = f"âš¡ **{rj.get('algorithm')}** ({rj.get('time_complexity')}) ran **{rj.get('comparisons')} comparisons** across {rj.get('total_items')} items. Found **{rj.get('count')} match(es)**."
+                    dsa_info = f"⚡ **{rj.get('algorithm')}** ({rj.get('time_complexity')}) ran **{rj.get('comparisons')} comparisons** across {rj.get('total_items')} items. Found **{rj.get('count')} match(es)**."
                     records_to_display = rj.get("results", [])
                 else:
                     st.error(res.text)
@@ -300,7 +300,7 @@ def render_admin_dashboard():
                 res = requests.post(f"{BACKEND_URL}/api/dsa/sort", json=sort_body, headers=headers, timeout=5)
                 if res.status_code == 200:
                     rj = res.json()
-                    dsa_info = f"âš¡ **{rj.get('algorithm')}** ({rj.get('time_complexity')}) sorted {rj.get('total_items')} items in **{rj.get('time_taken_seconds')}s**."
+                    dsa_info = f"⚡ **{rj.get('algorithm')}** ({rj.get('time_complexity')}) sorted {rj.get('total_items')} items in **{rj.get('time_taken_seconds')}s**."
                     records_to_display = rj.get("results", [])
                 else:
                     st.error(res.text)
@@ -333,7 +333,7 @@ def render_admin_dashboard():
             st.dataframe(df, use_container_width=True)
 
             # Actions section for selected record
-            st.markdown("##### âš™ï¸ Record Actions & ID Card Inspection")
+            st.markdown("##### ⚙️ Record Actions & ID Card Inspection")
             id_col = "member_id" if ds_key == "members" else ("submission_id" if "volunteers" in ds_key or "attendees" in ds_key else ("event_id" if ds_key == "events" else "username"))
             if id_col in df.columns:
                 rec_ids = df[id_col].dropna().tolist()
@@ -342,12 +342,12 @@ def render_admin_dashboard():
                     chosen_rec_id = st.selectbox(f"Select Record by {id_col}:", rec_ids, key=f"sel_rec_{ds_key}")
                 with act_c2:
                     if ds_key == "members":
-                        if st.button("ðŸ—‘ï¸ Delete Member", key="del_mem_btn", use_container_width=True):
+                        if st.button("🗑️ Delete Member", key="del_mem_btn", use_container_width=True):
                             requests.delete(f"{BACKEND_URL}/api/members/{chosen_rec_id}", headers=headers, timeout=5)
                             st.success(f"Deleted {chosen_rec_id}")
                             st.rerun()
                     elif ds_key == "events":
-                        if st.button("ðŸ—‘ï¸ Delete Event", key="del_ev_btn", use_container_width=True):
+                        if st.button("🗑️ Delete Event", key="del_ev_btn", use_container_width=True):
                             requests.delete(f"{BACKEND_URL}/api/events/{chosen_rec_id}", headers=headers, timeout=5)
                             st.success(f"Deleted {chosen_rec_id}")
                             st.rerun()
@@ -363,16 +363,16 @@ def render_admin_dashboard():
                                 st.warning("ID card image could not be loaded.")
                 with act_c3:
                     if ds_key in ["volunteers", "attendees"]:
-                        if st.button("âœ… Approve", key="adm_appr_btn", use_container_width=True):
+                        if st.button("✅ Approve", key="adm_appr_btn", use_container_width=True):
                             requests.post(f"{BACKEND_URL}/api/submissions/{chosen_rec_id}/review", data={"status": "Approved"}, headers=headers, timeout=5)
                             st.rerun()
-                        if st.button("âŒ Reject", key="adm_rej_btn", use_container_width=True):
+                        if st.button("❌ Reject", key="adm_rej_btn", use_container_width=True):
                             requests.post(f"{BACKEND_URL}/api/submissions/{chosen_rec_id}/review", data={"status": "Rejected"}, headers=headers, timeout=5)
                             st.rerun()
 
             # Member Participation History Linked List Inspector
             if ds_key == "members":
-                st.markdown("##### ðŸ”— Member Participation History (Handcrafted Linked List)")
+                st.markdown("##### 🔗 Member Participation History (Handcrafted Linked List)")
                 rolls = [m.get("roll_no") for m in records_to_display if m.get("roll_no")]
                 if rolls:
                     inspect_roll = st.selectbox("Select Member Roll Number:", rolls, key="hist_roll_sel")
@@ -392,7 +392,7 @@ def render_admin_dashboard():
     # TAB 4: Cabinet Accounts Management (9 accounts + Admin)
     # =========================================================================
     with tab_cabinet:
-        st.subheader("ðŸ‘¥ Cabinet Portfolio Management")
+        st.subheader("👥 Cabinet Portfolio Management")
         st.caption("Manage society leadership positions. Update titles, full names, active statuses, or reset passwords.")
 
         cab_resp = requests.get(f"{BACKEND_URL}/api/admin/cabinet", headers=headers, timeout=5)
@@ -401,7 +401,7 @@ def render_admin_dashboard():
         if cab_users:
             st.dataframe(pd.DataFrame(cab_users), use_container_width=True)
 
-            st.markdown("##### âœï¸ Edit Cabinet Member or Reset Password")
+            st.markdown("##### ✏️ Edit Cabinet Member or Reset Password")
             u_names = [u.get("username") for u in cab_users]
             ed_col1, ed_col2, ed_col3 = st.columns(3)
             with ed_col1:
@@ -431,7 +431,7 @@ def render_admin_dashboard():
                     st.error(up_res.text)
 
         # Add New Cabinet Member
-        with st.expander("âž• Add New Cabinet Position"):
+        with st.expander("➕ Add New Cabinet Position"):
             with st.form("add_cabinet_form"):
                 ac1, ac2 = st.columns(2)
                 with ac1:
@@ -468,7 +468,7 @@ def render_admin_dashboard():
     # TAB 5: Allowed Roll Numbers Management
     # =========================================================================
     with tab_allowed:
-        st.subheader("ðŸ“œ Allowed University Data Science Roll Numbers")
+        st.subheader("📜 Allowed University Data Science Roll Numbers")
         st.caption("Only students present in this verified list and matching the regex `^\\d{2}F-DS-\\d{2,3}$` can submit forms.")
 
         rolls_resp = requests.get(f"{BACKEND_URL}/api/admin/allowed-rolls", headers=headers, timeout=5)
@@ -477,7 +477,7 @@ def render_admin_dashboard():
             st.write(f"Total Enrolled Students: **{roll_data.get('count')}**")
 
             # Upload CSV
-            st.markdown("##### ðŸ“¤ Upload New Allowed Roll Numbers CSV")
+            st.markdown("##### 📤 Upload New Allowed Roll Numbers CSV")
             st.caption("Upload a CSV file containing roll numbers (e.g. 25F-DS-052) to update the allowed roll numbers.")
             uploaded_csv = st.file_uploader("Select CSV file", type=["csv"], key="roll_csv_uploader")
             if uploaded_csv and st.button("Update Allowed Roll Numbers"):
@@ -491,19 +491,19 @@ def render_admin_dashboard():
 
             # Display allowed roll numbers in compact columns
             rolls_list = roll_data.get("allowed_roll_numbers", [])
-            with st.expander("ðŸ‘ï¸ View All Allowed Roll Numbers", expanded=False):
+            with st.expander("👁️ View All Allowed Roll Numbers", expanded=False):
                 st.dataframe(pd.DataFrame({"Roll Number": rolls_list}), use_container_width=True)
 
     # =========================================================================
     # TAB 6: Audit Log & Download Center
     # =========================================================================
     with tab_audit_downloads:
-        st.subheader("ðŸ’¾ Audit Log & System Export Center")
+        st.subheader("💾 Audit Log & System Export Center")
         st.caption("Download master databases, submitted ID cards, or inspect the continuous audit log.")
 
         dc1, dc2, dc3 = st.columns(3)
         with dc1:
-            st.markdown("##### ðŸ“— Master records.xlsx")
+            st.markdown("##### 📗 Master records.xlsx")
             st.caption("Complete Excel database with all 9 sheets.")
             ex_res = requests.get(f"{BACKEND_URL}/api/admin/download/records-excel", headers=headers, timeout=10)
             if ex_res.status_code == 200:
@@ -515,7 +515,7 @@ def render_admin_dashboard():
                     use_container_width=True
                 )
         with dc2:
-            st.markdown("##### ðŸ—‚ï¸ ID Cards Archive (ZIP)")
+            st.markdown("##### 🗂️ ID Cards Archive (ZIP)")
             st.caption("All candidate student ID photos in a single ZIP.")
             zip_res = requests.get(f"{BACKEND_URL}/api/admin/download/id-cards-zip", headers=headers, timeout=10)
             if zip_res.status_code == 200:
@@ -527,7 +527,7 @@ def render_admin_dashboard():
                     use_container_width=True
                 )
         with dc3:
-            st.markdown("##### ðŸ“„ Audit Log File")
+            st.markdown("##### 📄 Audit Log File")
             st.caption("Direct download of activity_log.txt.")
             log_res = requests.get(f"{BACKEND_URL}/api/admin/download/activity-log", headers=headers, timeout=5)
             if log_res.status_code == 200:
@@ -540,7 +540,7 @@ def render_admin_dashboard():
                 )
 
         st.divider()
-        st.markdown("##### ðŸ“œ Recent Audit Trail (activity_log.txt)")
+        st.markdown("##### 📜 Recent Audit Trail (activity_log.txt)")
         audit_res = requests.get(f"{BACKEND_URL}/api/admin/audit-log?limit=80", headers=headers, timeout=5)
         if audit_res.status_code == 200:
             lines = audit_res.json().get("logs", [])
@@ -562,4 +562,3 @@ def render_admin_dashboard():
                 st.dataframe(pd.DataFrame(log_entries), use_container_width=True)
             else:
                 st.info("No activity logged yet.")
-
