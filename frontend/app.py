@@ -18,6 +18,7 @@ from frontend.config import BACKEND_URL
 from frontend.ui_components import apply_custom_theme, render_header, render_sidebar
 from frontend.student_view import render_student_portal
 from frontend.admin_view import render_admin_dashboard
+from frontend.cabinet_view import render_cabinet_dashboard
 
 st.set_page_config(
     page_title="DDSS - Dawood Data Science Society",
@@ -89,5 +90,15 @@ else:
             render_admin_dashboard()
         else:
             render_student_portal()
+    elif user_role == "cabinet":
+        nav_mode = st.radio(
+            "Navigation Mode:",
+            ["Cabinet Dashboard", "Student Portal (Preview)"],
+            horizontal=True
+        )
+        if nav_mode == "Cabinet Dashboard":
+            render_cabinet_dashboard()
+        else:
+            render_student_portal()
     else:
-        st.error("Unknown user role. Only admin access is available.")
+        st.error("Unknown user role. Please sign in again.")

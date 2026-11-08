@@ -7,3 +7,6 @@ venv/
 uploads/*
 !uploads/.gitkeep
 .pytest_cache/
+
+# Editor backups
+*~

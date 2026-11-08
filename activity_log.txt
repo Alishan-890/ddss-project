@@ -64,3 +64,28 @@
 2026-11-02 00:12:46 | admin | ASSIGN_TASK | Assigned task to volunteer 25F-DS-003 for Data Science Bootcamp 2026
 2026-11-02 00:13:10 | admin | UPDATE_ASSIGNMENT | Updated assignment ASN-63524E status to In Progress
 2026-11-02 00:42:47 | admin | LOGIN | User logged in successfully with role 'admin'.
+2026-11-04 21:43:13 | admin | LOGIN | User logged in successfully with role 'admin'.
+2026-11-04 21:45:34 | 25F-DS-085 | SUBMIT_VOLUNTEER_FORM | Form FORM-001 submitted with Ref: VOL-20261104-3A550
+2026-11-04 21:46:25 | System Administrator (admin) | APPROVED_SUBMISSION | Approved submission VOL-20261104-3A550 (Faizan Ahmed, 25F-DS-085)
+2026-11-04 21:46:39 | admin | UNDO_ACTION | Undid action: Undo status change for VOL-20261104-3A550
+2026-11-04 21:47:05 | admin | LOGIN | User logged in successfully with role 'admin'.
+2026-11-04 21:47:27 | System Administrator (admin) | APPROVED_SUBMISSION | Approved submission VOL-20261104-3A550 (Faizan Ahmed, 25F-DS-085)
+2026-11-04 22:31:15 | admin | ADD_MEMBER | Added member Faizan Ahmed (25F-DS-0042)
+2026-11-04 22:37:12 | admin | ADD_EVENT | Created event kuch bhiii (2026-11-05)
+2026-11-04 22:37:36 | admin | LOGIN | User logged in successfully with role 'admin'.
+2026-11-04 22:37:59 | admin | ADD_FORM | Created Attendee form FORM-007 for kuch bhiii
+2026-11-04 22:39:36 | 25F-DS-080 | SUBMIT_ATTENDEE_FORM | Form FORM-007 submitted with Ref: ATT-20261104-9F25C
+2026-11-04 22:40:05 | admin | MARK_ATTENDANCE | Marked attendance for 25F-DS-080 in event kuch bhiii
+2026-11-04 22:51:45 | 25F-DS-213 | SUBMIT_VOLUNTEER_FORM | Form FORM-001 submitted with Ref: VOL-20261104-3F27D
+2026-11-04 22:52:05 | 25F-DS-213 | REJECTED_SUBMISSION_DUPLICATE | An application for this roll number has already been submitted for the selected form.
+2026-11-04 22:52:52 | 25F-DS-214 | SUBMIT_VOLUNTEER_FORM | Form FORM-001 submitted with Ref: VOL-20261104-3EED6
+2026-11-04 22:54:20 | System Administrator (admin) | APPROVED_SUBMISSION | Approved submission VOL-20261104-3EED6 (Ammar, 25F-DS-214)
+2026-11-04 22:55:16 | System Administrator (admin) | APPROVED_SUBMISSION | Approved submission VOL-20261104-3F27D (Ammar, 25F-DS-213)
+2026-11-04 23:01:53 | System Administrator (admin) | APPROVED_SUBMISSION | Approved submission VOL-20261030-AD930 (Muhammad Faizan Ali, 25F-DS-089)
+2026-11-05 21:56:27 | admin | LOGIN | User logged in successfully with role 'admin'.
+2026-11-07 15:14:37 | admin | ADD_FORM | Created Attendee form T-OPEN for x
+2026-11-07 15:14:37 | admin | ADD_FORM | Created Attendee form T-LIST for x
+2026-11-07 17:21:18 | admin | ADD_FORM | Created Attendee form ZZ-1 for t
+2026-11-07 17:21:18 | admin | DELETE_FORM | Deleted form ZZ-1
+2026-11-07 17:24:45 | admin | LOGIN | User logged in successfully with role 'admin'.
+2026-11-08 11:58:09 | admin | LOGIN | User logged in successfully with role 'admin'.

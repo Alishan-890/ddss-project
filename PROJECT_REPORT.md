@@ -43,22 +43,14 @@ In accordance with strict pedagogical requirements, no high-level collection wra
    - **Use Case**: Fast retrieval by exact roll number (e.g. `25F-DS-052`) or ID on pre-sorted data.
 
 ### B. Sorting Algorithms
-1. **Bubble Sort**:
-   - **Time Complexity**: $O(n^2)$ worst and average; $O(n)$ best case with early-termination swap flag.
-   - **Space Complexity**: $O(1)$ auxiliary memory (in-place).
-   - **Mechanism**: Repeatedly steps through the list, compares adjacent elements, and swaps them if they are in the wrong order.
-2. **Insertion Sort**:
+1. **Insertion Sort**:
    - **Time Complexity**: $O(n^2)$ worst and average; $O(n)$ best case for nearly-sorted data.
    - **Space Complexity**: $O(1)$ auxiliary memory.
    - **Mechanism**: Builds the final sorted list one item at a time by inserting each element into its proper position among already-sorted items.
-3. **Merge Sort**:
+2. **Merge Sort**:
    - **Time Complexity**: $O(n \log n)$ across all cases (Best, Average, Worst).
    - **Space Complexity**: $O(n)$ auxiliary memory.
    - **Mechanism**: Divide-and-conquer paradigm. Recursively halves the array until base cases of size 1 are reached, then merges the halves in sorted order. Highly stable and predictable.
-4. **Quick Sort**:
-   - **Time Complexity**: $O(n \log n)$ average case; $O(n^2)$ worst case (e.g. when pivot selection is poor).
-   - **Space Complexity**: $O(\log n)$ recursive call stack.
-   - **Mechanism**: Selects a pivot element, partitions elements into subarrays less than and greater than the pivot, and recursively sorts the partitions.
 
 ---
 
@@ -116,7 +108,7 @@ In accordance with strict pedagogical requirements, no high-level collection wra
 ## 6. How to Explain in a Viva (Key Answers)
 
 - **Q: Why didn't you use `list.sort()`?**  
-  *A: Built-in `sort()` is Timsort. In this project, we implemented Bubble Sort, Insertion Sort, Merge Sort, and Quick Sort from scratch to demonstrate direct mastery of algorithmic sorting mechanics, space/time trade-offs, and stability.*
+  *A: Built-in `sort()` is Timsort. In this project, we implemented Insertion Sort and Merge Sort from scratch to demonstrate direct mastery of algorithmic sorting mechanics, space/time trade-offs, and stability.*
 - **Q: How does the Undo feature work?**  
   *A: The Undo feature uses a LIFO Stack. Whenever an administrator adds, edits, or deletes an entity, the inverse operation (along with the prior snapshot of the record) is pushed onto the stack. When Undo is clicked, the top action is popped and executed in $O(1)$ time.*
 - **Q: How does the system prevent two students from corrupting the Excel file if they submit at the exact same millisecond?**  

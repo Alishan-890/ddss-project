@@ -11,7 +11,7 @@
 1. **Student Registration**: DUET Data Science students can register as **Event Volunteers (Form 1)** or **Event Attendees (Form 2)**.
 2. **Executive Cabinet Operations**: 9 executive cabinet members process applications in **First-In, First-Out (FIFO) queue order**, mark attendance, assign tasks, and export reports.
 3. **Administrative Control**: Full system authority, dynamic form scheduling, file-based record management, allowed roll-number uploads, audit logging, and **LIFO Stack Undo**.
-4. **Data Structures & Algorithms (DSA) Practical Implementation**: Handcrafted implementations of **Singly Linked Lists**, **Sorted Arrays**, **Queues**, **Stacks**, **Member Participation History Linked Lists**, **Linear & Binary Search**, and **Bubble, Insertion, Merge, & Quick Sorts**.
+4. **Data Structures & Algorithms (DSA) Practical Implementation**: Handcrafted implementations of **Singly Linked Lists**, **Sorted Arrays**, **Queues**, **Stacks**, **Member Participation History Linked Lists**, **Linear & Binary Search**, and **Insertion & Merge Sorts**.
 
 ---
 
@@ -121,7 +121,7 @@ Once started, open your browser:
 
 ## 🎓 Test Data & Allowed Roll Numbers
 
-Only enrolled students from the **Department of Data Science** matching regex `^\d{2}F-DS-\d{2,3}$` and listed in `allowed_roll_numbers.csv` may submit registration forms.
+Students whose roll number matches the university roll format `^\d{2}[A-Za-z]-[A-Za-z]{2,5}-\d{2,4}$` (for example `25F-DS-052`) may submit registration forms. Forms created with the **allowed roll list** requirement enabled additionally restrict submissions to roll numbers listed in `allowed_roll_numbers.csv`; forms marked open-to-everyone accept any valid-format roll number.
 
 ### Valid Test Roll Numbers:
 - `25F-DS-052`
@@ -151,7 +151,7 @@ Only enrolled students from the **Department of Data Science** matching regex `^
   - Name: Letters and spaces only, 3 to 60 characters.
   - Roll Number: Format validation, allowed-list check, and **duplicate submission prevention**.
   - Pakistani Mobile Number: Format like `03XXXXXXXXX` or `+923XXXXXXXXX`.
-  - ID Card Image: Mandatory, maximum size 500 KB (512,000 bytes), verified as a real image via Pillow.
+  - ID Card Image: Mandatory, maximum size 80 KB (81,920 bytes), verified as a real image via Pillow.
 - **Submission Confirmation**: Generates a unique tracking reference number (e.g. `VOL-20261024-XXXX`).
 
 ### 2. Handcrafted Data Structures & Algorithms
@@ -164,14 +164,14 @@ Only enrolled students from the **Department of Data Science** matching regex `^
   - **Linear Search**: Case-insensitive partial/full matching. Displays comparison count.
   - **Binary Search**: $O(\log n)$ logarithmic search on sorted fields. Displays comparison count.
 - **Sorting**:
-  - **Bubble Sort & Insertion Sort**: $O(n^2)$ elementary sorts.
-  - **Merge Sort & Quick Sort**: $O(n \log n)$ divide-and-conquer sorts.
+  - **Insertion Sort**: $O(n^2)$ elementary sort.
+  - **Merge Sort**: $O(n \log n)$ divide-and-conquer sort.
   - Real-time performance clocking showing elapsed seconds.
 
 ### 3. Administrator Dashboard
 - **Analytics & Graphs**: Real-time KPI metric cards and breakdown charts for registrations, attendance, and member counts.
 - **Form Management**: Create forms, set dates and seat caps, toggle open/close with one click, or delete forms.
-- **Master Data Management**: Live searching and sorting on all 9 sheets. Inspect student ID card photos privately.
+- **Master Data Management**: Live searching and sorting across the workbook's data sheets (Members, Volunteers, Attendees, Events, Forms, Registrations, Attendance, Assignments, Cabinet, plus the derived Queue and Participation History sheets — 11 in total). Inspect student ID card photos privately.
 - **Executive Cabinet Management**: Add positions, edit member names and titles, deactivate accounts, or reset passwords.
 - **Allowed Roll Numbers Upload**: Upload fresh CSV files to update enrolled Data Science student roll numbers.
 - **LIFO Stack Undo**: Revert accidental deletions, edits, or status changes with one click.
@@ -204,9 +204,9 @@ pytest tests/test_dsa.py -v
 4. `test_fifo_queue`: Enqueue, dequeue, peek, size, FIFO order verification.
 5. `test_lifo_stack`: Push, pop, peek, size, LIFO order verification.
 6. `test_searching_algorithms`: Linear search and binary search comparison counts.
-7. `test_sorting_algorithms`: Bubble, Insertion, Merge, and Quick sort verification.
+7. `test_sorting_algorithms`: Insertion and Merge sort verification.
 8. `test_api_form_closed`: Rejection of submissions to closed forms.
-9. `test_api_file_larger_than_500kb`: Rejection of images exceeding 500 KB.
+9. `test_api_file_larger_than_80kb`: Rejection of images exceeding 80 KB.
 10. `test_api_wrong_file_type`: Rejection of corrupted files and non-image extensions.
 11. `test_api_invalid_roll_number`: Rejection of invalid syntax and unauthorized students.
 12. `test_api_duplicate_submission`: Rejection of repeat submissions to the same form.

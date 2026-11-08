@@ -26,10 +26,8 @@ from backend.dsa import (
     MemberParticipationHistory,
     linear_search,
     binary_search,
-    bubble_sort,
     insertion_sort,
-    merge_sort,
-    quick_sort
+    merge_sort
 )
 from backend.auth import hash_password
 from backend import blob_storage
@@ -73,7 +71,7 @@ SHEET_SCHEMAS = {
     ],
     "Forms": [
         "Form ID", "Event ID", "Event Title", "Form Type", "Description",
-        "Is Open Manual", "Open Time", "Close Time", "Max Seats", "Created At"
+        "Is Open Manual", "Open Time", "Close Time", "Max Seats", "Created At", "Roll List Required"
     ],
     "Registrations": [
         "Registration ID", "Form ID", "Form Type", "Event Title", "Candidate Name",
@@ -418,24 +416,48 @@ def _create_default_workbook() -> None:
     log_activity("SYSTEM", "INITIALIZE_DATABASE", "Created records.xlsx with default sample data and schemas.")
 
 
+_SHEET_CACHE: Dict[str, Any] = {"stamp": None, "sheets": {}}
+
+
+def _workbook_stamp() -> Optional[tuple]:
+    """Identifies the current state of records.xlsx (path, modified time, size)."""
+    try:
+        st = Path(RECORDS_EXCEL_PATH).stat()
+        return (str(RECORDS_EXCEL_PATH), st.st_mtime_ns, st.st_size)
+    except OSError:
+        return None
+
+
 def _read_sheet_dicts(sheet_name: str) -> List[Dict[str, Any]]:
-    """Thread-safe read of a sheet into a list of row dictionaries."""
+    """
+    Thread-safe read of a sheet into a list of row dictionaries.
+    Parsed sheets are cached until records.xlsx changes, so repeated reads do not
+    re-open the workbook (which made concurrent dashboard requests time out).
+    """
     _refresh_blob_workbook()
     with EXCEL_LOCK:
         try:
+            stamp = _workbook_stamp()
+            if stamp is None or _SHEET_CACHE["stamp"] != stamp:
+                _SHEET_CACHE["stamp"] = stamp
+                _SHEET_CACHE["sheets"] = {}
+            cached = _SHEET_CACHE["sheets"].get(sheet_name)
+            if cached is not None:
+                return [dict(r) for r in cached]
+
             wb = load_workbook(RECORDS_EXCEL_PATH, data_only=True)
             if sheet_name not in wb.sheetnames:
                 return []
             ws = wb[sheet_name]
             rows = list(ws.iter_rows(values_only=True))
-            if not rows or len(rows) < 2:
-                return []
-            headers = [str(h) for h in rows[0]]
             records = []
-            for r in rows[1:]:
-                if any(v is not None and str(v).strip() != "" for v in r):
-                    records.append(_row_to_dict(headers, r))
-            return records
+            if rows and len(rows) >= 2:
+                headers = [str(h) for h in rows[0]]
+                for r in rows[1:]:
+                    if any(v is not None and str(v).strip() != "" for v in r):
+                        records.append(_row_to_dict(headers, r))
+            _SHEET_CACHE["sheets"][sheet_name] = records
+            return [dict(r) for r in records]
         except Exception as e:
             print(f"[Error reading sheet {sheet_name}]: {e}")
             return []
@@ -474,6 +496,7 @@ def _write_sheet_dicts(sheet_name: str, records: List[Dict[str, Any]]) -> Tuple[
 
             _refresh_derived_sheets(wb)
             wb.save(RECORDS_EXCEL_PATH)
+            _SHEET_CACHE["stamp"] = None
             _persist_blob_workbook()
             return True, "Saved successfully."
         except PermissionError:
@@ -499,7 +522,8 @@ def _refresh_derived_sheets(wb) -> None:
             record = _row_to_dict(headers, row)
             if record.get("status", "").lower() == "pending":
                 queue_records.append(record)
-    queue_records.sort(key=lambda record: record.get("submitted_at", ""))
+    # Handcrafted merge sort (no list.sort) keeps the queue in arrival order.
+    queue_records, _ = merge_sort(queue_records, key="submitted_at")
 
     history_records = []
     ws = wb["Attendance"] if "Attendance" in wb.sheetnames else None
@@ -568,8 +592,8 @@ def load_all_records_to_dsa() -> None:
         submissions_queue.dequeue()
 
     all_submissions = raw_volunteers + raw_attendees
-    # Queue preserves arrival order (submitted_at)
-    all_submissions.sort(key=lambda x: str(x.get("submitted_at", "")))
+    # Queue preserves arrival order (submitted_at) via handcrafted merge sort (no list.sort).
+    all_submissions, _ = merge_sort(all_submissions, key="submitted_at")
     for s in all_submissions:
         if s.get("status", "").lower() == "pending":
             submissions_queue.enqueue(s)

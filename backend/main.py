@@ -154,6 +154,12 @@ def is_form_open(form: Dict[str, Any]) -> tuple[bool, str]:
     return True, "Form is currently open."
 
 
+def form_requires_roll_list(form: Dict[str, Any]) -> bool:
+    """True unless the admin unticked 'follow allowed roll list'. Legacy forms with no value stay restricted."""
+    value = str(form.get("roll_list_required", "")).strip().lower()
+    return value not in ["false", "0", "no"]
+
+
 # ============================================================================
 # Authentication Endpoints
 # ============================================================================
@@ -300,6 +306,14 @@ async def submit_student_form(
     if not is_valid_roll:
         storage.log_activity(clean_roll, "REJECTED_SUBMISSION_INVALID_ROLL", roll_err)
         raise HTTPException(status_code=400, detail=roll_err)
+
+    if form_requires_roll_list(target_form) and not auth.is_roll_in_allowed_list(clean_roll):
+        unlisted_err = (
+            f"Roll number '{clean_roll}' is not in the allowed list for this form. "
+            "Please contact the society cabinet if you think this is a mistake."
+        )
+        storage.log_activity(clean_roll, "REJECTED_SUBMISSION_UNLISTED_ROLL", f"Form {form_id}: {unlisted_err}")
+        raise HTTPException(status_code=400, detail=unlisted_err)
 
     # 4. Check Duplicate Submission for this form
     all_regs = storage.get_registrations()
@@ -678,17 +692,13 @@ def search_records(req: SearchRequest, user: dict = Depends(auth.get_current_use
 @app.post("/api/dsa/sort")
 def sort_records(req: SortRequest, user: dict = Depends(auth.get_current_user_from_header)):
     """
-    Executes Bubble, Insertion, Merge, or Quick sort on dataset.
+    Executes Insertion or Merge sort on dataset.
     Returns sorted list, algorithm name, complexity, and elapsed time in seconds.
     """
     data = _get_dataset(req.dataset)
     algo = req.algorithm.lower().strip()
 
-    if algo == "bubble":
-        sorted_arr, elapsed = dsa.bubble_sort(data, key=req.key, reverse=req.reverse)
-        complexity = "O(n^2)"
-        name = "Bubble Sort"
-    elif algo == "insertion":
+    if algo == "insertion":
         sorted_arr, elapsed = dsa.insertion_sort(data, key=req.key, reverse=req.reverse)
         complexity = "O(n^2)"
         name = "Insertion Sort"
@@ -696,10 +706,6 @@ def sort_records(req: SortRequest, user: dict = Depends(auth.get_current_user_fr
         sorted_arr, elapsed = dsa.merge_sort(data, key=req.key, reverse=req.reverse)
         complexity = "O(n log n)"
         name = "Merge Sort"
-    elif algo == "quick":
-        sorted_arr, elapsed = dsa.quick_sort(data, key=req.key, reverse=req.reverse)
-        complexity = "O(n log n) avg, O(n^2) worst"
-        name = "Quick Sort"
     else:
         raise HTTPException(status_code=400, detail=f"Unsupported algorithm '{req.algorithm}'.")
 
@@ -739,6 +745,29 @@ def get_member_history(roll_no: str, user: dict = Depends(auth.get_current_user_
 @app.get("/api/events")
 def list_events(user: dict = Depends(auth.get_current_user_from_header)):
     return storage.get_events()
+
+
+@app.get("/api/events/search")
+def search_events_by_date(
+    date: str,
+    user: dict = Depends(auth.get_current_user_from_header)
+):
+    """Binary search on the date-sorted event array (EventScheduleArray)."""
+    try:
+        datetime.strptime(date.strip(), "%Y-%m-%d")
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Date must use YYYY-MM-DD format.") from exc
+
+    results, comparisons = storage.schedule_array.find_all_by_date(date.strip())
+    return {
+        "algorithm": "Binary Search (date-sorted event array)",
+        "time_complexity": "O(log n + k)",
+        "date": date.strip(),
+        "comparisons": comparisons,
+        "total_items": len(storage.schedule_array),
+        "count": len(results),
+        "results": results
+    }
 
 
 @app.post("/api/events")

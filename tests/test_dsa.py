@@ -3,7 +3,7 @@ Comprehensive Test Suite for DDSS.
 Tests handcrafted DSA data structures (Stack, Queue, LinkedList, Array, Sorts, Searches)
 and FastAPI endpoints for edge cases and security controls:
 - Form closed rejection
-- File larger than 500 KB rejection
+- File larger than 80 KB rejection
 - Wrong file type rejection
 - Invalid roll number rejection
 - Duplicate submission rejection
@@ -182,6 +182,22 @@ def test_lifo_stack():
     assert stk.pop() is None
 
 
+def test_event_find_all_by_date():
+    arr = dsa.EventScheduleArray()
+    for eid, d in [("E3", "2026-11-20"), ("E1", "2026-11-05"), ("E2", "2026-11-05"), ("E4", "2026-12-01")]:
+        arr.append({"event_id": eid, "date": d}, date_key="date")
+
+    found, comps = arr.find_all_by_date("2026-11-05")
+    assert sorted(e["event_id"] for e in found) == ["E1", "E2"]
+    assert comps >= 1
+
+    single, _ = arr.find_all_by_date("2026-12-01")
+    assert [e["event_id"] for e in single] == ["E4"]
+
+    none, none_comps = arr.find_all_by_date("2099-01-01")
+    assert none == [] and none_comps >= 1
+
+
 def test_searching_algorithms():
     items = [
         {"id": "01", "name": "Daniyal Khan", "dept": "Data Science"},
@@ -192,7 +208,18 @@ def test_searching_algorithms():
 
     # Linear Search
     results, comps = dsa.linear_search(items, key="dept", query="Data Science", partial=True)
-    assert len(results) == 2
+    assert len(results) == 1
+    assert results[0]["id"] == "01"
+    assert comps == 1
+
+    # Stops at the first match, not at the end of the list
+    results, comps = dsa.linear_search(items, key="name", query="Fatima Noor", partial=False)
+    assert results[0]["id"] == "02"
+    assert comps == 2
+
+    # No match scans the whole list
+    results, comps = dsa.linear_search(items, key="name", query="Nobody", partial=False)
+    assert results == []
     assert comps == 4
 
     # Binary Search on sorted items
@@ -214,11 +241,6 @@ def test_sorting_algorithms():
         {"name": "Bilal", "score": 90}
     ]
 
-    # Bubble Sort
-    b_sorted, b_time = dsa.bubble_sort(items, key="name")
-    assert [x["name"] for x in b_sorted] == ["Ali", "Bilal", "Hamza", "Zubair"]
-    assert b_time >= 0
-
     # Insertion Sort
     i_sorted, i_time = dsa.insertion_sort(items, key="name", reverse=True)
     assert [x["name"] for x in i_sorted] == ["Zubair", "Hamza", "Bilal", "Ali"]
@@ -228,11 +250,6 @@ def test_sorting_algorithms():
     m_sorted, m_time = dsa.merge_sort(items, key="name")
     assert [x["name"] for x in m_sorted] == ["Ali", "Bilal", "Hamza", "Zubair"]
     assert m_time >= 0
-
-    # Quick Sort
-    q_sorted, q_time = dsa.quick_sort(items, key="name")
-    assert [x["name"] for x in q_sorted] == ["Ali", "Bilal", "Hamza", "Zubair"]
-    assert q_time >= 0
 
 
 # ============================================================================
@@ -259,29 +276,31 @@ def test_api_form_closed():
         "candidate_name": "Test Candidate",
         "roll_no": "25F-DS-052",
         "phone_no": "03001234567",
-        "department": "Data Science"
+        "department": "Data Science",
+        "university_email": "25f-ds-052@students.duet.edu.pk"
     }
     resp = client.post("/api/public/submit", data=data, files=files)
     assert resp.status_code == 400
     assert "Form is closed" in resp.json().get("detail", "")
 
 
-def test_api_file_larger_than_500kb():
-    """Verify backend rejects file exceeding 500 KB limit (512,000 bytes)."""
-    # Create 550 KB file
-    large_bytes = b"0" * 563200
+def test_api_file_larger_than_80kb():
+    """Verify backend rejects file exceeding 80 KB limit (81,920 bytes)."""
+    # Create 100 KB file
+    large_bytes = b"0" * 102400
     files = {"id_card_picture": ("large.png", large_bytes, "image/png")}
     data = {
         "form_id": "FORM-001",
         "candidate_name": "Large File Candidate",
         "roll_no": "25F-DS-076",
         "phone_no": "03001234567",
-        "department": "Data Science"
+        "department": "Data Science",
+        "university_email": "25f-ds-076@students.duet.edu.pk"
     }
     resp = client.post("/api/public/submit", data=data, files=files)
     assert resp.status_code == 400
     detail = resp.json().get("detail", "").lower()
-    assert "too large" in detail or "500 kb" in detail
+    assert "80 kb" in detail
 
 
 def test_api_wrong_file_type():
@@ -291,9 +310,10 @@ def test_api_wrong_file_type():
     data = {
         "form_id": "FORM-001",
         "candidate_name": "Fake Image Candidate",
-        "roll_no": "25F-DS-085",
+        "roll_no": "25F-DS-006",
         "phone_no": "03001234567",
-        "department": "Data Science"
+        "department": "Data Science",
+        "university_email": "25f-ds-006@students.duet.edu.pk"
     }
     resp = client.post("/api/public/submit", data=data, files=files)
     assert resp.status_code == 400
@@ -304,14 +324,15 @@ def test_api_invalid_roll_number():
     """Verify backend rejects invalid roll formats and unlisted students."""
     img_data = _create_dummy_image(2000, "PNG")
 
-    # 1. Invalid Format (CS instead of DS)
+    # 1. Malformed roll number (missing the dashed Batch-Dept-Serial structure)
     files = {"id_card_picture": ("id.png", img_data, "image/png")}
     data_bad_format = {
         "form_id": "FORM-001",
-        "candidate_name": "CS Student",
-        "roll_no": "25F-CS-052",
+        "candidate_name": "Malformed Roll Student",
+        "roll_no": "25FDS052",
         "phone_no": "03001234567",
-        "department": "Computer Science"
+        "department": "Data Science",
+        "university_email": "25f-ds-052@students.duet.edu.pk"
     }
     resp1 = client.post("/api/public/submit", data=data_bad_format, files=files)
     assert resp1.status_code == 400
@@ -324,11 +345,12 @@ def test_api_invalid_roll_number():
         "candidate_name": "Unlisted Student",
         "roll_no": "25F-DS-999",
         "phone_no": "03001234567",
-        "department": "Data Science"
+        "department": "Data Science",
+        "university_email": "25f-ds-999@students.duet.edu.pk"
     }
     resp2 = client.post("/api/public/submit", data=data_unlisted, files=files2)
     assert resp2.status_code == 400
-    assert "not in the allowed university Data Science student list" in resp2.json().get("detail", "")
+    assert "not in the allowed list" in resp2.json().get("detail", "")
 
 
 def test_api_duplicate_submission():
@@ -349,7 +371,8 @@ def test_api_duplicate_submission():
         "candidate_name": "Duplicate Tester",
         "roll_no": roll,
         "phone_no": "03001234567",
-        "department": "Data Science"
+        "department": "Data Science",
+        "university_email": f"{roll.lower()}@students.duet.edu.pk"
     }
 
     # First submission -> should succeed

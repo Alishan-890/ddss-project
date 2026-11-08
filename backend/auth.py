@@ -191,6 +191,11 @@ def is_roll_number_allowed(roll: str) -> Tuple[bool, str]:
     return True, ""
 
 
+def is_roll_in_allowed_list(roll: str) -> bool:
+    """Checks the roll number against allowed_roll_numbers.csv."""
+    return roll.strip().upper() in get_allowed_roll_numbers()
+
+
 def validate_university_email(email: str, roll_no: Optional[str] = None) -> Tuple[bool, str]:
     """Validates that an email follows DUET student email format and matches roll number."""
     clean_email = email.strip().lower()

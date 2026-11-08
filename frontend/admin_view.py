@@ -136,6 +136,11 @@ def render_admin_dashboard():
 
                     desc_in = st.text_area("Form Description *", placeholder="Detailed instructions displayed at the top of the student form.")
                     initial_open = st.checkbox("Open immediately", value=True)
+                    follow_roll_list = st.checkbox(
+                        "Only students on the allowed roll list can submit",
+                        value=True,
+                        help="Untick for events open to everyone: any valid Data Science roll number format is accepted."
+                    )
                     submit_form_btn = st.form_submit_button("Create Form", use_container_width=True)
 
                 if submit_form_btn:
@@ -150,6 +155,7 @@ def render_admin_dashboard():
                         "open_time": open_time_in.strip() if open_time_in.strip() else "",
                         "close_time": close_time_in.strip() if close_time_in.strip() else "",
                         "max_seats": int(max_seats_in) if max_seats_in > 0 else None,
+                        "roll_list_required": follow_roll_list,
                         "created_at": pd.Timestamp.now().strftime("%Y-%m-%d %H:%M:%S")
                     }
                     create_resp = requests.post(f"{BACKEND_URL}/api/forms", json=new_form_payload, headers=headers, timeout=5)
@@ -170,6 +176,7 @@ def render_admin_dashboard():
                 is_op = f.get("computed_is_open", False)
                 status_txt = f.get("status_message", "")
                 man_open = str(f.get("is_open_manual", "True")).lower() in ["true", "1", "yes"]
+                roll_restricted = str(f.get("roll_list_required", "")).strip().lower() not in ["false", "0", "no"]
 
                 with st.container():
                     fc1, fc2, fc3, fc4 = st.columns([3, 2, 2, 2])
@@ -181,6 +188,7 @@ def render_admin_dashboard():
                         st.markdown(f":{badge_color}[●] **{status_txt}**")
                         if f.get("max_seats"):
                             st.caption(f"Max Seats: {f.get('max_seats')}")
+                        st.caption("Allowed roll list: **required**" if roll_restricted else "Allowed roll list: **not required (open to all)**")
                     with fc3:
                         # One-click manual open/close toggle
                         toggle_label = "Close Form" if man_open else "Open Form"
@@ -188,6 +196,15 @@ def render_admin_dashboard():
                             requests.put(
                                 f"{BACKEND_URL}/api/forms/{fid}",
                                 json={"is_open_manual": not man_open},
+                                headers=headers,
+                                timeout=5
+                            )
+                            st.rerun()
+                        roll_label = "Open to Everyone" if roll_restricted else "Restrict to Roll List"
+                        if st.button(roll_label, key=f"roll_toggle_{fid}", use_container_width=True):
+                            requests.put(
+                                f"{BACKEND_URL}/api/forms/{fid}",
+                                json={"roll_list_required": not roll_restricted},
                                 headers=headers,
                                 timeout=5
                             )
@@ -238,7 +255,7 @@ def render_admin_dashboard():
         with so1:
             adm_sort_key = st.selectbox("Sort Key:", possible_keys, key="adm_sort_key")
         with so2:
-            adm_sort_algo = st.selectbox("Algorithm:", ["Merge Sort (O(n log n))", "Quick Sort (O(n log n))", "Bubble Sort (O(n^2))", "Insertion Sort (O(n^2))"], key="adm_sort_algo")
+            adm_sort_algo = st.selectbox("Algorithm:", ["Merge Sort (O(n log n))", "Insertion Sort (O(n^2))"], key="adm_sort_algo")
         with so3:
             adm_sort_rev = st.selectbox("Order:", ["Ascending", "Descending"], key="adm_sort_dir")
         with so4:
@@ -269,11 +286,7 @@ def render_admin_dashboard():
 
         elif adm_do_sort:
             algo_p = "merge"
-            if "Quick" in adm_sort_algo:
-                algo_p = "quick"
-            elif "Bubble" in adm_sort_algo:
-                algo_p = "bubble"
-            elif "Insertion" in adm_sort_algo:
+            if "Insertion" in adm_sort_algo:
                 algo_p = "insertion"
 
             sort_body = {
@@ -459,6 +472,17 @@ def render_admin_dashboard():
         elif ds_key == "events":
             st.markdown("##### Manage Events")
             ev_all = requests.get(f"{BACKEND_URL}/api/events", headers=headers, timeout=5).json()
+            with st.expander("Find Events by Date (Binary Search on sorted event array)", expanded=False):
+                ev_date = st.date_input("Event date:", key="adm_ev_date_search")
+                if st.button("Search Date", key="adm_ev_date_btn"):
+                    d_res = requests.get(f"{BACKEND_URL}/api/events/search", params={"date": ev_date.strftime("%Y-%m-%d")}, headers=headers, timeout=5)
+                    if d_res.status_code == 200:
+                        d_json = d_res.json()
+                        st.info(f"**{d_json.get('algorithm')}** ({d_json.get('time_complexity')}): **{d_json.get('comparisons')} comparisons** across {d_json.get('total_items')} events. Found **{d_json.get('count')}** on {d_json.get('date')}.")
+                        if d_json.get("results"):
+                            st.dataframe(pd.DataFrame(d_json["results"]), use_container_width=True)
+                    else:
+                        st.error(d_res.text)
             with st.expander("Create New Event", expanded=False):
                 with st.form("create_event_form"):
                     ce1, ce2 = st.columns(2)
@@ -740,7 +764,7 @@ def render_admin_dashboard():
     # =========================================================================
     with tab_allowed:
         st.subheader("Allowed University Data Science Roll Numbers")
-        st.caption("Only students present in this verified list and matching the regex `^\\d{2}F-DS-\\d{2,3}$` can submit forms.")
+        st.caption("Forms that have **Only students on the allowed roll list can submit** ticked accept only roll numbers from this list. Forms with it unticked (events open to everyone) accept any valid roll number format.")
 
         rolls_resp = requests.get(f"{BACKEND_URL}/api/admin/allowed-rolls", headers=headers, timeout=5)
         if rolls_resp.status_code == 200:

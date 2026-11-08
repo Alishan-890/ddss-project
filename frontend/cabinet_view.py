@@ -56,11 +56,12 @@ def render_cabinet_dashboard():
         pass
 
     # Tabs for Cabinet Functions
-    tab_queue, tab_registrations, tab_attendance, tab_assignments, tab_reports = st.tabs([
+    tab_queue, tab_registrations, tab_attendance, tab_assignments, tab_history, tab_reports = st.tabs([
         "FIFO Queue Processor",
         "Registrations (DSA Search & Sort)",
         "Mark Attendance",
         "Volunteer Tasks",
+        "Events & Member History",
         "Event Reports"
     ])
 
@@ -153,7 +154,7 @@ def render_cabinet_dashboard():
     # =========================================================================
     with tab_registrations:
         st.subheader("Registration Records with DSA Algorithms")
-        st.caption("Perform live searching (Linear / Binary) and sorting (Bubble / Insertion / Merge / Quick) powered by custom DSA algorithms.")
+        st.caption("Perform live searching (Linear / Binary) and sorting (Insertion / Merge) powered by custom DSA algorithms.")
 
         dataset_type = st.radio("Choose Submissions Group:", ["Volunteers", "Attendees", "All Registrations"], horizontal=True)
         ds_param = "volunteers" if dataset_type == "Volunteers" else ("attendees" if dataset_type == "Attendees" else "registrations")
@@ -176,7 +177,7 @@ def render_cabinet_dashboard():
         with sort_col1:
             sort_key = st.selectbox("Sort Key:", ["candidate_name", "roll_no", "submitted_at", "submission_id", "status"], key="cab_sort_key")
         with sort_col2:
-            sort_algo_choice = st.selectbox("Sort Algorithm:", ["Merge Sort (O(n log n))", "Quick Sort (O(n log n))", "Bubble Sort (O(n^2))", "Insertion Sort (O(n^2))"], key="cab_sort_algo")
+            sort_algo_choice = st.selectbox("Sort Algorithm:", ["Merge Sort (O(n log n))", "Insertion Sort (O(n^2))"], key="cab_sort_algo")
         with sort_col3:
             sort_direction = st.selectbox("Order:", ["Ascending", "Descending"], key="cab_sort_order")
         with sort_col4:
@@ -208,11 +209,7 @@ def render_cabinet_dashboard():
 
         elif do_sort:
             algo_param = "merge"
-            if "Quick" in sort_algo_choice:
-                algo_param = "quick"
-            elif "Bubble" in sort_algo_choice:
-                algo_param = "bubble"
-            elif "Insertion" in sort_algo_choice:
+            if "Insertion" in sort_algo_choice:
                 algo_param = "insertion"
 
             sort_body = {
@@ -382,7 +379,49 @@ def render_cabinet_dashboard():
             pass
 
     # =========================================================================
-    # TAB 5: Reports Download
+    # TAB 5: Events by Date (Binary Search) & Member Participation History
+    # =========================================================================
+    with tab_history:
+        st.subheader("Find Events by Date")
+        st.caption("Binary search on the date-sorted event array.")
+        hs_date = st.date_input("Event date:", key="cab_ev_date_search")
+        if st.button("Search Date", key="cab_ev_date_btn"):
+            try:
+                d_res = requests.get(f"{BACKEND_URL}/api/events/search", params={"date": hs_date.strftime("%Y-%m-%d")}, headers=headers, timeout=5)
+                if d_res.status_code == 200:
+                    d_json = d_res.json()
+                    st.info(f"**{d_json.get('algorithm')}** ({d_json.get('time_complexity')}): **{d_json.get('comparisons')} comparisons** across {d_json.get('total_items')} events. Found **{d_json.get('count')}** on {d_json.get('date')}.")
+                    if d_json.get("results"):
+                        st.dataframe(pd.DataFrame(d_json["results"]), use_container_width=True)
+                else:
+                    st.error(d_res.text)
+            except Exception as e:
+                st.error(f"Event search failed: {e}")
+
+        st.divider()
+        st.subheader("Member Participation History")
+        st.caption("Events a student took part in, read from that member's linked list.")
+        hist_roll = st.text_input("Student Roll Number:", placeholder="25F-DS-052", key="cab_hist_roll").strip().upper()
+        if st.button("Show History", key="cab_hist_btn"):
+            if not hist_roll:
+                st.error("Please enter a roll number.")
+            else:
+                try:
+                    h_res = requests.get(f"{BACKEND_URL}/api/members/{hist_roll}/history", headers=headers, timeout=5)
+                    if h_res.status_code == 200:
+                        h_data = h_res.json()
+                        st.caption(f"Linked List Nodes Count: **{h_data.get('count')} event participation records**")
+                        if h_data.get("history"):
+                            st.dataframe(pd.DataFrame(h_data["history"]), use_container_width=True)
+                        else:
+                            st.info("No recorded participation yet for this student.")
+                    else:
+                        st.error(h_res.text)
+                except Exception as e:
+                    st.error(f"History lookup failed: {e}")
+
+    # =========================================================================
+    # TAB 6: Reports Download
     # =========================================================================
     with tab_reports:
         st.subheader("Export Reports")

@@ -55,6 +55,7 @@ class FormModel(BaseModel):
     open_time: Optional[str] = ""  # YYYY-MM-DD HH:MM:SS
     close_time: Optional[str] = ""  # YYYY-MM-DD HH:MM:SS
     max_seats: Optional[int] = None
+    roll_list_required: bool = True  # False = open to any valid-format roll number
     created_at: str
 
 
@@ -149,7 +150,7 @@ class SearchRequest(BaseModel):
 class SortRequest(BaseModel):
     dataset: str
     key: str
-    algorithm: str = "bubble"  # "bubble", "insertion", "merge", "quick"
+    algorithm: str = "merge"  # "insertion", "merge"
     reverse: bool = False
 
 

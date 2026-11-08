@@ -28,10 +28,12 @@ def isolated_submission(monkeypatch, tmp_path):
         "open_time": "",
         "close_time": "",
         "max_seats": "",
+        "roll_list_required": "False",
     }
     monkeypatch.setattr(storage, "get_forms", lambda: [form])
     monkeypatch.setattr(storage, "get_registrations", lambda: [])
     monkeypatch.setattr(auth, "is_roll_number_allowed", lambda roll: (True, ""))
+    monkeypatch.setattr(auth, "is_roll_in_allowed_list", lambda roll: True)
     monkeypatch.setattr(storage, "log_activity", lambda *args: None)
     monkeypatch.setattr(storage, "UPLOADS_DIR", tmp_path)
     monkeypatch.setattr(
@@ -49,6 +51,7 @@ def submission_data(form_id="TEST-FORM"):
         "roll_no": "25F-DS-999",
         "phone_no": "03001234567",
         "department": "Data Science",
+        "university_email": "25f-ds-999@students.duet.edu.pk",
     }
 
 
@@ -146,7 +149,7 @@ def test_oversized_image_returns_400(isolated_submission):
     )
 
     assert response.status_code == 400
-    assert "too large" in response.json()["detail"]
+    assert "80 KB" in response.json()["detail"]
 
 
 def test_unknown_form_returns_404(isolated_submission):

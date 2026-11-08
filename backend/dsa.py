@@ -180,12 +180,8 @@ class EventScheduleArray:
         return None
 
     # Time Complexity: O(log n)
-    def binary_search_by_date(self, target_date: str, date_key: str = "date") -> Tuple[Optional[dict], int]:
-        """
-        Performs binary search on the date-sorted array.
-        Returns (item_or_none, comparisons_count).
-        """
-        target = str(target_date).strip()
+    def _binary_search_index(self, target: str, date_key: str) -> Tuple[int, int]:
+        """Returns (index_or_-1, comparisons_count) for the date-sorted array."""
         low = 0
         high = len(self._data) - 1
         comparisons = 0
@@ -195,13 +191,51 @@ class EventScheduleArray:
             comparisons += 1
             mid_val = str(self._data[mid].get(date_key, "")).strip()
             if mid_val == target:
-                return self._data[mid], comparisons
+                return mid, comparisons
             elif mid_val < target:
                 low = mid + 1
             else:
                 high = mid - 1
 
-        return None, comparisons
+        return -1, comparisons
+
+    # Time Complexity: O(log n)
+    def binary_search_by_date(self, target_date: str, date_key: str = "date") -> Tuple[Optional[dict], int]:
+        """
+        Performs binary search on the date-sorted array.
+        Returns (item_or_none, comparisons_count).
+        """
+        idx, comparisons = self._binary_search_index(str(target_date).strip(), date_key)
+        return (self._data[idx] if idx != -1 else None), comparisons
+
+    # Time Complexity: O(log n + k), k = number of events on that date
+    def find_all_by_date(self, target_date: str, date_key: str = "date") -> Tuple[List[dict], int]:
+        """
+        Finds every event on a date. Binary search locates one match, then the
+        equal neighbours on both sides are collected (the array is sorted, so
+        events sharing a date sit next to each other).
+        Returns (events, comparisons_count).
+        """
+        target = str(target_date).strip()
+        idx, comparisons = self._binary_search_index(target, date_key)
+        if idx == -1:
+            return [], comparisons
+
+        left = idx
+        while left > 0:
+            comparisons += 1
+            if str(self._data[left - 1].get(date_key, "")).strip() != target:
+                break
+            left -= 1
+
+        right = idx
+        while right < len(self._data) - 1:
+            comparisons += 1
+            if str(self._data[right + 1].get(date_key, "")).strip() != target:
+                break
+            right += 1
+
+        return self._data[left:right + 1], comparisons
 
     def get_all(self) -> List[dict]:
         return list(self._data)
@@ -388,23 +422,19 @@ def linear_search(
     """
     Performs a linear search over a list of dictionaries by key.
     Supports exact or case-insensitive partial match.
-    Returns (matches, comparisons_count).
+    Stops at the first match found.
+    Returns (matches, comparisons_count); matches holds at most one item.
     """
-    matches = []
     comparisons = 0
     q = query.strip().lower()
 
     for item in items:
         comparisons += 1
         val = str(item.get(key, "")).strip().lower()
-        if partial:
-            if q in val:
-                matches.append(item)
-        else:
-            if q == val:
-                matches.append(item)
+        if (q in val) if partial else (q == val):
+            return [item], comparisons
 
-    return matches, comparisons
+    return [], comparisons
 
 
 # Time Complexity: O(log n)
@@ -456,35 +486,6 @@ def _compare(a_val: Any, b_val: Any) -> int:
 # ============================================================================
 # Sorting Algorithms
 # ============================================================================
-
-# Time Complexity: O(n^2)
-def bubble_sort(
-    items: List[dict],
-    key: str,
-    reverse: bool = False
-) -> Tuple[List[dict], float]:
-    """
-    Sorts a list of dictionaries in-place (on a copy) using Bubble Sort.
-    Returns (sorted_items, elapsed_time_seconds).
-    """
-    start_time = time.perf_counter()
-    arr = list(items)
-    n = len(arr)
-
-    for i in range(n):
-        swapped = False
-        for j in range(0, n - i - 1):
-            cmp = _compare(arr[j].get(key), arr[j + 1].get(key))
-            should_swap = (cmp > 0) if not reverse else (cmp < 0)
-            if should_swap:
-                arr[j], arr[j + 1] = arr[j + 1], arr[j]
-                swapped = True
-        if not swapped:
-            break
-
-    elapsed = time.perf_counter() - start_time
-    return arr, elapsed
-
 
 # Time Complexity: O(n^2)
 def insertion_sort(
@@ -558,42 +559,5 @@ def merge_sort(
         return _merge(left, right)
 
     sorted_arr = _sort(list(items))
-    elapsed = time.perf_counter() - start_time
-    return sorted_arr, elapsed
-
-
-# Time Complexity: O(n log n) average, O(n^2) worst case
-def quick_sort(
-    items: List[dict],
-    key: str,
-    reverse: bool = False
-) -> Tuple[List[dict], float]:
-    """
-    Sorts a list of dictionaries using Quick Sort.
-    Returns (sorted_items, elapsed_time_seconds).
-    """
-    start_time = time.perf_counter()
-
-    def _qsort(arr: List[dict]) -> List[dict]:
-        if len(arr) <= 1:
-            return arr
-        pivot = arr[len(arr) // 2]
-        left, equal, right = [], [], []
-
-        for item in arr:
-            cmp = _compare(item.get(key), pivot.get(key))
-            if cmp == 0:
-                equal.append(item)
-            elif cmp < 0:
-                left.append(item)
-            else:
-                right.append(item)
-
-        if not reverse:
-            return _qsort(left) + equal + _qsort(right)
-        else:
-            return _qsort(right) + equal + _qsort(left)
-
-    sorted_arr = _qsort(list(items))
     elapsed = time.perf_counter() - start_time
     return sorted_arr, elapsed
